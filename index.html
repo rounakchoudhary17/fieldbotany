@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="canopy">
+  <title>Field Botany Research Compendium — Interactive Explorer & Topic Composer</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (earth strata) */
+      --background: #faf6ef;               /* topsoil cream */
+      --surface-container-low: #f0eae0;    /* warm loam: cards, strips */
+      --surface-container: #e8e0d2;        /* deeper clay-loam: section bands, secondary buttons */
+      --surface-container-high: #ddd3c2;   /* wells, hover fills, inactive timeline cells */
+
+      /* Ink */
+      --on-surface: #2a302b;               /* deep forest charcoal */
+      --on-surface-variant: #4a524b;       /* moss-slate */
+
+      /* Lines */
+      --outline: #737872;                  /* lichen gray */
+      --outline-variant: #cbc5b8;          /* soft straw */
+
+      /* Accents */
+      --primary: #366948;                  /* canopy green */
+      --on-primary: #ffffff;
+      --primary-container: #d8efe0;        /* pale leaf */
+      --on-primary-container: #1f4d30;     /* deep leaf ink */
+      --secondary: #5c635c;                /* stone-moss */
+      --tertiary: #8f5822;                 /* harvest ochre */
+      --tertiary-container: #f2d4a7;       /* warm seed-ochre fill */
+      --on-tertiary-container: #6e3f0c;
+      --error: #b83230;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #366948;                   /* canopy green */
+      --data-2: #8f5822;                   /* harvest ochre */
+      --data-3: #a85438;                   /* terracotta clay */
+      --data-4: #4b6b78;                   /* rain-cistern slate */
+      --data-context: #b5b0a3;             /* context series */
+
+      /* Fonts */
+      --font-headline: 'Literata', serif;
+      --font-body: 'Nunito Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-sm: 0.375rem;
+      --rounded-lg: 1rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --shadow-soft: 0 4px 20px rgb(42 48 43 / 0.06);
+      --shadow-soft-hover: 0 8px 28px rgb(42 48 43 / 0.09);
+      --border-soft: 1px solid rgb(203 197 184 / 0.65);
+      --border-outline: 1px solid var(--outline);
+      --focus-glow: 0 0 0 4px rgb(54 105 72 / 0.18);
+
+      /* Shared semantic & focus tokens */
+      --positive: #2d6a42;
+      --positive-container: #d8efe0;
+      --warning: #8f5822;
+      --warning-container: #f2d4a7;
+      --focus: var(--primary);
+
+      /* Dashboard / Explorer type scale */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.55rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-glow);
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      color: var(--on-surface);
+      margin: 0;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+    h1 {
+      font-size: var(--display-size);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+    h2 {
+      font-size: var(--headline-size);
+      letter-spacing: -0.005em;
+    }
+    h3 {
+      font-size: var(--subhead-size);
+    }
+    p {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+    }
+
+    .kicker {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--tertiary);
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+
+    /* Masthead & Navigation */
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--border-soft);
+    }
+    .masthead-copy p {
+      margin-top: var(--space-sm);
+      font-size: var(--subhead-size);
+      line-height: 1.5;
+    }
+    .jump-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      justify-content: flex-end;
+    }
+
+    /* Spatial Scale Almanac Strip (Canopy defining treatment #2) */
+    .season-strip {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .season-strip-meta {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .season-cells {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+    .scale-cell {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      border-radius: var(--rounded);
+      border: 0;
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .scale-cell:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      transform: translateY(-1px);
+    }
+    .scale-cell.is-prep {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      font-weight: 600;
+    }
+    .scale-cell.is-peak {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: 0;
+    }
+    .card.is-interactive {
+      box-shadow: var(--shadow-soft);
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .card.is-interactive:hover {
+      box-shadow: var(--shadow-soft-hover);
+      transform: translateY(-2px);
+    }
+    .card.is-leaf-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .card.is-leaf-highlight .mono-label,
+    .card.is-leaf-highlight p {
+      color: var(--on-primary-container);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.75rem, 1.4rem + 1vw, 2.4rem);
+      font-weight: 600;
+      font-variant-numeric: lining-nums tabular-nums;
+      line-height: 1.1;
+      margin: var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+    .card.is-leaf-highlight .kpi-value {
+      color: var(--on-primary-container);
+    }
+    .kpi-caption {
+      font-size: 0.875rem;
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+    .card.is-leaf-highlight .kpi-caption {
+      color: var(--on-primary-container);
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      text-decoration: none;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+    }
+    .btn-secondary {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      font-size: 0.8125rem;
+    }
+    .btn-pin {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .btn-pin:hover {
+      background: var(--surface-container-high);
+    }
+    .btn-pin.is-pinned {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+    .input, .select, .textarea {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      background: var(--background);
+      border: var(--border-soft);
+      border-radius: var(--rounded);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      width: 100%;
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .select {
+      padding-right: var(--space-xl);
+    }
+    .textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--focus-glow);
+    }
+
+    /* Pills & Badges */
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .pill-btn {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.875rem;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 0;
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .pill-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .pill-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      line-height: 1.2;
+    }
+    .tag-ochre {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .tag-leaf {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .tag-loam {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+    }
+
+    /* Section Structure */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--border-soft);
+    }
+    .section-head-copy {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    /* Asymmetric Explorer Layout */
+    .explorer-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .domain-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      max-height: 780px;
+      overflow-y: auto;
+      padding-right: var(--space-xs);
+    }
+    .domain-item {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-container-low);
+      border: 0;
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .domain-item:hover {
+      background: var(--surface-container);
+      transform: translateX(2px);
+    }
+    .domain-item.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-soft);
+    }
+    .domain-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .domain-item-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      line-height: 1.25;
+      color: inherit;
+    }
+    .domain-item-count {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      flex-shrink: 0;
+    }
+    .domain-item.is-selected .domain-item-count,
+    .domain-item.is-selected .domain-item-meta {
+      color: var(--primary-container);
+    }
+    .domain-item-meta {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--secondary);
+    }
+
+    /* Domain Dossier Panel */
+    .dossier-panel {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .dossier-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--border-soft);
+    }
+    .dossier-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    thead th {
+      background: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--border-soft);
+      position: sticky;
+      top: 0;
+    }
+    tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--border-soft);
+      vertical-align: middle;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    tbody tr:hover td {
+      background: var(--surface-container-low);
+    }
+    .dim-name {
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    /* Research Questions List & Template Fillers */
+    .questions-box {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .question-card {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border: var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .question-text {
+      font-family: var(--font-headline);
+      font-size: 1.02rem;
+      line-height: 1.45;
+      color: var(--on-surface);
+    }
+    .inline-slot {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-tertiary-container);
+      background: var(--tertiary-container);
+      border: 0;
+      border-radius: var(--rounded-sm);
+      padding: 2px var(--space-sm);
+      min-width: 120px;
+      display: inline-block;
+    }
+
+    /* Chart Panel */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .chart-container {
+      position: relative;
+      min-height: 390px;
+      width: 100%;
+    }
+
+    /* Avian Matrix */
+    .avian-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .guild-bars {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .guild-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .guild-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .guild-track {
+      height: 10px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .guild-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .guild-fill.is-ochre { background: var(--data-2); }
+    .guild-fill.is-terra { background: var(--data-3); }
+    .guild-fill.is-slate { background: var(--data-4); }
+
+    /* Methodologies Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .card-wrapper { container-type: inline-size; }
+    .method-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      height: 100%;
+    }
+    .method-scale-dots {
+      display: flex;
+      gap: 4px;
+    }
+    .scale-dot {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      width: 24px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      background: var(--surface-container-high);
+      color: var(--secondary);
+    }
+    .scale-dot.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    /* Topic Composer Studio */
+    .composer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .composer-inputs {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .composer-inputs .full-span {
+      grid-column: 1 / -1;
+    }
+    .composer-output {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .prospectus-box {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border: var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .prospectus-title {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.3;
+    }
+
+    .pinned-drawer {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border: var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .saved-card {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border: var(--border-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+
+    .status-msg {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-sm);
+      display: inline-block;
+    }
+    .status-msg.is-success {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+    .status-msg.is-error {
+      background: var(--tertiary-container);
+      color: var(--error);
+    }
+
+    .empty-state {
+      padding: var(--space-lg);
+      text-align: center;
+      background: var(--background);
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .footer-note {
+      padding: var(--space-lg) 0 var(--space-xl);
+      border-top: var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 0.875rem;
+      color: var(--secondary);
+    }
+
+    /* Container query adaptation inside cards */
+    @container (max-width: 340px) {
+      .method-card-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    /* Mobile & narrow pane adaptation */
+    @media (max-width: 960px) {
+      .masthead,
+      .explorer-workspace,
+      .chart-grid,
+      .avian-grid,
+      .composer-grid {
+        grid-template-columns: 1fr;
+      }
+      .jump-nav {
+        justify-content: flex-start;
+      }
+      .controls-bar {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .kpi-grid,
+      .composer-inputs {
+        grid-template-columns: 1fr;
+      }
+      .season-strip {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-copy">
+        <span class="kicker">Botanical Field-Study Almanac</span>
+        <h1>Field Botany Research Compendium</h1>
+        <p>A structured explorer of 17 botanical research domains, avian–plant interaction matrices, spatial scales, and field methodologies—paired with a 5-component study topic composer.</p>
+      </div>
+      <nav class="jump-nav" aria-label="Section navigation">
+        <a class="btn btn-secondary" href="#domain-explorer">Domains</a>
+        <a class="btn btn-secondary" href="#avian-interactions">Avian Matrix</a>
+        <a class="btn btn-secondary" href="#methodologies">Methods</a>
+        <a class="btn btn-primary" href="#topic-composer">Topic Composer</a>
+      </nav>
+    </header>
+
+    <!-- 5-SCALE SPATIAL ALMANAC STRIP -->
+    <section class="season-strip" aria-label="Spatial scale cross-filter">
+      <div class="season-strip-meta">
+        <span class="mono-label">Spatial Scale Cross-Filter</span>
+        <span id="active-scale-desc" style="font-size: 0.9rem; color: var(--on-surface);">All 5 spatial scales active — click any scale to filter domains, methods, and dimensions.</span>
+      </div>
+      <div class="season-cells" id="scale-strip-buttons">
+        <button type="button" class="scale-cell is-peak" onclick="setScaleFilter('ALL')" data-scale="ALL">ALL SCALES</button>
+        <button type="button" class="scale-cell" onclick="setScaleFilter('S1')" data-scale="S1">S1 INDIVIDUAL</button>
+        <button type="button" class="scale-cell" onclick="setScaleFilter('S2')" data-scale="S2">S2 POPULATION</button>
+        <button type="button" class="scale-cell" onclick="setScaleFilter('S3')" data-scale="S3">S3 COMMUNITY</button>
+        <button type="button" class="scale-cell" onclick="setScaleFilter('S4')" data-scale="S4">S4 ECOSYSTEM</button>
+        <button type="button" class="scale-cell" onclick="setScaleFilter('S5')" data-scale="S5">S5 LANDSCAPE</button>
+      </div>
+    </section>
+
+    <!-- TOP-LINE KPI ROW (Includes ONE pale-leaf highlight card) -->
+    <section class="kpi-grid" aria-label="Compendium summary metrics">
+      <div class="card">
+        <span class="mono-label">Research Domains</span>
+        <div class="kpi-value" id="kpi-domains">17</div>
+        <div class="kpi-caption" id="kpi-domains-sub">Showing all 17 sub-disciplines</div>
+      </div>
+      <div class="card">
+        <span class="mono-label">Dimensions &amp; Variables</span>
+        <div class="kpi-value" id="kpi-dimensions">0</div>
+        <div class="kpi-caption" id="kpi-dimensions-sub">Across field, lab &amp; avian matrices</div>
+      </div>
+      <div class="card">
+        <span class="mono-label">Field Methodologies</span>
+        <div class="kpi-value" id="kpi-methods">18</div>
+        <div class="kpi-caption" id="kpi-methods-sub">Mapped to 5 spatial scales</div>
+      </div>
+      <div class="card is-leaf-highlight is-interactive">
+        <span class="mono-label">Study Blueprint</span>
+        <div class="kpi-value" id="kpi-pinned">0 pinned</div>
+        <div class="kpi-caption">
+          <a href="#topic-composer" style="color: inherit; text-decoration: underline;">Open 5-Component Composer</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: DOMAIN EXPLORER -->
+    <section class="section-block" id="domain-explorer">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <span class="kicker">01 · Taxonomic &amp; Ecological Scope</span>
+          <h2>Botanical Research Domains &amp; Dimensions</h2>
+        </div>
+        <div class="pill-row" role="group" aria-label="View mode">
+          <button type="button" class="pill-btn is-active" id="mode-dossier-btn" onclick="setExplorerMode('dossier')">Domain Dossier View</button>
+          <button type="button" class="pill-btn" id="mode-table-btn" onclick="setExplorerMode('table')">Cross-Domain Search Table</button>
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="controls-bar">
+        <div class="field-group">
+          <label class="field-label" for="search-input">Search Dimensions, Variables, or Questions</label>
+          <input class="input" type="search" id="search-input" placeholder="Try drought, grazing, mycorrhizal, pollinator, DBH…" oninput="onSearchInput(this.value)">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="cluster-select">Thematic Cluster</label>
+          <select class="select" id="cluster-select" onchange="onClusterChange(this.value)">
+            <option value="ALL">All Thematic Clusters (17 Domains)</option>
+            <option value="Biodiversity & Community">Biodiversity &amp; Community Ecology</option>
+            <option value="Traits & Ecophysiology">Functional Traits, Phenology &amp; Ecophysiology</option>
+            <option value="Reproduction, Seed & Soil">Reproduction, Seed Ecology &amp; Soil–Rhizosphere</option>
+            <option value="Applied, Conservation & Urban">Conservation, Restoration, Agro &amp; Urban Botany</option>
+            <option value="Interactions & Interdisciplinary">Avian–Plant, Aquatic, Pathology &amp; Interdisciplinary</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="resetExplorerFilters()">Clear Filters</button>
+      </div>
+
+      <!-- Dossier Mode (2-Column Asymmetric Workspace) -->
+      <div class="explorer-workspace" id="dossier-workspace">
+        <div class="domain-list" id="domain-list" role="listbox" aria-label="Botanical research domains"></div>
+        <div class="dossier-panel" id="domain-dossier" aria-live="polite"></div>
+      </div>
+
+      <!-- Cross-Domain Flat Search Table Mode -->
+      <div class="dossier-panel" id="flat-table-workspace" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm);">
+          <span class="mono-label" id="flat-table-count">0 matching dimensions</span>
+          <span style="font-size: 0.875rem; color: var(--on-surface-variant);">Pin any dimension to carry it directly into your 5-Component Topic Composer.</span>
+        </div>
+        <div class="table-wrap" style="max-height: 540px; overflow-y: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Domain</th>
+                <th>Research Dimension</th>
+                <th>Variables / Focus</th>
+                <th>Scales</th>
+                <th>Blueprint</th>
+              </tr>
+            </thead>
+            <tbody id="flat-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Overview Chart: Domain Dimension Density & Scale Coverage -->
+      <div class="chart-grid">
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-md);">
+            <div>
+              <span class="mono-label">Compendium Depth Distribution</span>
+              <h3>Research Dimensions per Domain (Click a Bar to Inspect)</h3>
+            </div>
+            <span class="mono-label" style="color: var(--tertiary);">Color-coded by thematic cluster</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="domain-depth-chart" aria-label="Bar chart of research dimensions per domain"></canvas>
+          </div>
+        </div>
+
+        <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-md);">
+          <div>
+            <span class="mono-label">Hierarchy of Inquiry</span>
+            <h3 style="margin-bottom: var(--space-md);">The 5 Spatial Scales</h3>
+            <div style="display: flex; flex-direction: column; gap: var(--space-sm);" id="scale-reference-list"></div>
+          </div>
+          <div class="pinned-drawer">
+            <span class="mono-label">Quick Interpretation</span>
+            <p style="font-size: 0.9rem;">Most field studies bridge two adjacent scales—for example, measuring <strong>leaf traits (S1)</strong> to explain <strong>community assembly (S3)</strong> across <strong>landscape fragmentation (S5)</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: PLANT-ANIMAL (BIRDS IN FOCUS) INTERACTIONS -->
+    <section class="section-block" id="avian-interactions">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <span class="kicker">02 · Botanical–Avian &amp; Trophic Linkages</span>
+          <h2>Plant–Animal (Birds in Focus) Interaction Matrix</h2>
+          <p>Explore how floristic diversity, vegetation structure, plant functional traits, phenology, and landscape configuration shape avian guilds and mutualistic networks.</p>
+        </div>
+      </div>
+
+      <div class="pill-row" id="avian-tab-row" role="group" aria-label="Avian matrix categories">
+        <button type="button" class="pill-btn is-active" onclick="setAvianCategory('richness')" data-avian="richness">Floristic Richness (8)</button>
+        <button type="button" class="pill-btn" onclick="setAvianCategory('structure')" data-avian="structure">Vegetation Structure (11)</button>
+        <button type="button" class="pill-btn" onclick="setAvianCategory('traits')" data-avian="traits">Plant Functional Traits (10)</button>
+        <button type="button" class="pill-btn" onclick="setAvianCategory('interactions')" data-avian="interactions">Interaction Guilds (8)</button>
+        <button type="button" class="pill-btn" onclick="setAvianCategory('phenology')" data-avian="phenology">Phenological Synchrony (8)</button>
+        <button type="button" class="pill-btn" onclick="setAvianCategory('landscape')" data-avian="landscape">Landscape Variables (11)</button>
+        <button type="button" class="pill-btn" onclick="setAvianCategory('broader')" data-avian="broader">Broader Trophic Links (12)</button>
+      </div>
+
+      <div class="avian-grid">
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-md); gap: var(--space-sm); flex-wrap: wrap;">
+            <h3 id="avian-table-title">Botanical Parameters &amp; Bird-Related Research Questions</h3>
+            <span class="mono-label" id="avian-table-count">8 entries</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th id="avian-col-1">Botanical Parameter</th>
+                  <th id="avian-col-2">Avian Response / Research Question</th>
+                  <th>Pin</th>
+                </tr>
+              </thead>
+              <tbody id="avian-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="display: flex; flex-direction: column; gap: var(--space-lg);">
+          <div>
+            <span class="mono-label">Avian Guild Coverage</span>
+            <h3 style="margin-bottom: var(--space-sm);">Functional Bird Guilds Linked to Plant Variables</h3>
+            <p style="font-size: 0.9rem;">Proportion of compendium botanical-avian variables supporting each avian functional role.</p>
+          </div>
+          <div class="guild-bars" id="avian-guild-bars"></div>
+          <div class="pinned-drawer">
+            <span class="mono-label">Dual-Taxon Field Pairing</span>
+            <p style="font-size: 0.875rem;">Pair <strong>Phenological monitoring</strong> and <strong>DBH / Canopy cover assessment</strong> with point-count avian surveys to test seasonal nectarivore, frugivore, and insectivore tracking.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: FIELD-BASED METHODOLOGIES -->
+    <section class="section-block" id="methodologies">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <span class="kicker">03 · Sampling &amp; Experimental Protocols</span>
+          <h2>18 Field-Based Research Methodologies</h2>
+          <p>Each protocol is mapped to the spatial scales (S1–S5) where it yields primary empirical data. Pin methods to include them in your study prospectus.</p>
+        </div>
+        <div class="field-group" style="min-width: 240px;">
+          <label class="field-label" for="method-filter-input">Filter Methodologies</label>
+          <input class="input" type="search" id="method-filter-input" placeholder="Filter by method or application…" oninput="onMethodSearch(this.value)">
+        </div>
+      </div>
+
+      <div class="card-grid" id="methods-grid"></div>
+    </section>
+
+    <!-- SECTION 4: 5-COMPONENT BOTANICAL RESEARCH TOPIC COMPOSER -->
+    <section class="section-block" id="topic-composer">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <span class="kicker">04 · Research Design Studio</span>
+          <h2>5-Component Botanical Research Topic Composer</h2>
+          <p>Synthesize a field-ready research topic using the five-part selection framework: Biological, Ecological, Environmental, Analytical, and Applied components.</p>
+        </div>
+        <div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary" onclick="loadSamplePreset()">Load Arid Grazing Example</button>
+          <button type="button" class="btn btn-secondary" id="reset-composer-btn" onclick="resetComposer(this)">Reset Composer</button>
+        </div>
+      </div>
+
+      <div class="composer-grid">
+        <!-- Left: 5 Framework Inputs -->
+        <div class="composer-inputs">
+          <div class="field-group">
+            <label class="field-label" for="comp-bio">1. Biological Component (Taxon / Guild)</label>
+            <select class="select" id="comp-bio" onchange="updateComposer()">
+              <option value="Native trees">Native trees</option>
+              <option value="Native shrubs">Native shrubs</option>
+              <option value="Herbaceous understory flora">Herbaceous understory flora</option>
+              <option value="Perennial grasses">Perennial grasses</option>
+              <option value="Woody climbers and lianas">Woody climbers and lianas</option>
+              <option value="Aquatic macrophytes">Aquatic macrophytes</option>
+              <option value="Freshwater algae and bryophytes">Freshwater algae and bryophytes</option>
+              <option value="Entire plant communities">Entire plant communities</option>
+              <option value="Endemic and threatened plants">Endemic and threatened plants</option>
+              <option value="Invasive alien plant species">Invasive alien plant species</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="comp-eco">2. Ecological Component (Process)</label>
+            <select class="select" id="comp-eco" onchange="updateComposer()">
+              <option value="species diversity and community assembly">Species diversity &amp; community assembly</option>
+              <option value="competition and shrub facilitation">Competition &amp; shrub facilitation</option>
+              <option value="natural regeneration and seedling recruitment">Natural regeneration &amp; recruitment</option>
+              <option value="pollination networks and reproductive success">Pollination &amp; reproductive success</option>
+              <option value="post-disturbance ecological succession">Post-disturbance ecological succession</option>
+              <option value="physiological and functional adaptation">Physiological &amp; functional adaptation</option>
+              <option value="soil–plant nutrient cycling and carbon storage">Ecosystem functioning &amp; nutrient cycling</option>
+              <option value="plant–bird foraging and nesting mutualisms">Plant–bird mutualistic interactions</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="comp-env">3. Environmental Component (Driver)</label>
+            <select class="select" id="comp-env" onchange="updateComposer()">
+              <option value="aridity and soil moisture gradients">Aridity &amp; soil moisture gradients</option>
+              <option value="soil physicochemical properties and nutrients">Soil properties &amp; nutrient gradients</option>
+              <option value="interannual rainfall variability">Interannual rainfall variability</option>
+              <option value="warming and urban heat island gradients">Temperature &amp; urban heat stress</option>
+              <option value="livestock grazing intensity">Livestock grazing intensity</option>
+              <option value="land-use intensification">Land-use change &amp; intensification</option>
+              <option value="urbanisation and roadside gradients">Urbanisation &amp; roadside disturbance</option>
+              <option value="habitat fragmentation and edge effects">Habitat fragmentation &amp; edge effects</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="comp-ana">4. Analytical Component (Response)</label>
+            <select class="select" id="comp-ana" onchange="updateComposer()">
+              <option value="taxonomic richness, abundance, and basal area">Species richness, abundance &amp; structure</option>
+              <option value="leaf and wood functional trait syndromes (SLA, LDMC, wood density)">Functional traits &amp; CWM syndromes</option>
+              <option value="photosynthetic performance, water potential, and WUE">Ecophysiological stress parameters</option>
+              <option value="population age structure, seed-bank viability, and recruitment">Population dynamics &amp; seed-bank traits</option>
+              <option value="plant–pollinator and plant–frugivore interaction networks">Bipartite interaction networks</option>
+              <option value="flowering and fruiting phenological shifts">Phenological onset &amp; synchrony</option>
+              <option value="soil organic carbon, microbial diversity, and AMF colonisation">Rhizosphere &amp; soil carbon metrics</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="comp-app">5. Applied Component (Significance)</label>
+            <select class="select" id="comp-app" onchange="updateComposer()">
+              <option value="biodiversity conservation and rare species protection">Biodiversity conservation</option>
+              <option value="ecological restoration of degraded rangelands and mined lands">Degraded landscape restoration</option>
+              <option value="climate resilience and drought-adapted species selection">Climate resilience &amp; refugia</option>
+              <option value="sustainable agroforestry and pollinator-supported agriculture">Sustainable agriculture &amp; agroforestry</option>
+              <option value="urban greening and ecosystem service management">Urban ecosystem management</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="comp-site">Study System / Geographic Context (Optional)</label>
+            <input class="input" type="text" id="comp-site" placeholder="e.g., Semi-arid thorn scrub of western India" oninput="updateComposer()">
+          </div>
+
+          <div class="field-group full-span">
+            <label class="field-label" for="comp-notes">Field Hypotheses &amp; Dr. Sanjay Study Notes</label>
+            <textarea class="textarea" id="comp-notes" placeholder="Record site-specific hypotheses, target taxa, or plot design reminders…" oninput="updateComposer()"></textarea>
+          </div>
+        </div>
+
+        <!-- Right: Synthesized Prospectus, Pinned Items & Saved Blueprints -->
+        <div class="composer-output">
+          <div class="prospectus-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); flex-wrap: wrap;">
+              <span class="mono-label">Synthesized Research Prospectus</span>
+              <span class="tag tag-leaf" id="composer-scale-tag">Scales S2 · S3 · S5</span>
+            </div>
+            <div class="prospectus-title" id="out-title"></div>
+            <p id="out-question" style="color: var(--on-surface); font-size: 0.96rem;"></p>
+            <div style="display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs);">
+              <span class="mono-label">Auto-Matched Field Protocol</span>
+              <div class="pill-row" id="out-methods-tags"></div>
+            </div>
+          </div>
+
+          <!-- Pinned Items Drawer -->
+          <div class="pinned-drawer">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="mono-label">Pinned Dimensions &amp; Methods (<span id="pinned-count-label">0</span>)</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearPins()">Clear Pins</button>
+            </div>
+            <div id="pinned-items-list" style="display: flex; flex-wrap: wrap; gap: var(--space-xs);"></div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center;">
+            <button type="button" class="btn btn-primary" onclick="saveBlueprint()">Save Blueprint</button>
+            <button type="button" class="btn btn-secondary" onclick="exportProspectus()">Export Study Brief (.txt)</button>
+            <span id="composer-status" class="status-msg" style="display: none;"></span>
+          </div>
+
+          <!-- Saved Blueprints -->
+          <div>
+            <span class="mono-label" style="display: block; margin-bottom: var(--space-sm);">Saved Study Blueprints</span>
+            <div class="saved-list" id="saved-blueprints-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <span>Source: “For Dr. Sanjay.docx” — Field Botany Research Dimensions, Avian–Plant Matrices, Spatial Scales &amp; Methodologies Compendium.</span>
+      <span>Saved study blueprints persist automatically across sessions.</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE SOURCE DATASET (backtick template literals for safety)
+    // =========================================================================
+    const SPATIAL_SCALES = [
+      { id: `S1`, name: `Individual Plant`, focus: `Growth, morphology, physiology, reproduction, leaf traits, plant health.` },
+      { id: `S2`, name: `Population`, focus: `Population density, age structure, recruitment, mortality and regeneration.` },
+      { id: `S3`, name: `Plant Community`, focus: `Species richness, dominance, composition, functional diversity and community structure.` },
+      { id: `S4`, name: `Ecosystem`, focus: `Productivity, nutrient cycling, carbon storage, soil–plant interactions and ecosystem services.` },
+      { id: `S5`, name: `Landscape & Regional`, focus: `Habitat fragmentation, connectivity, vegetation transitions, land-use changes and biogeographical patterns.` }
+    ];
+
+    const DOMAINS = [
+      {
+        id: `taxonomy`,
+        title: `Plant taxonomy, systematics and biodiversity`,
+        cluster: `Biodiversity & Community`,
+        scales: [`S2`, `S3`, `S5`],
+        methods: [`Quadrat sampling`, `Line transects`, `Belt transects`, `Permanent plots`],
+        dimensions: [
+          { name: `Plant species diversity`, desc: `Assessment of plant species richness and diversity across habitats` },
+          { name: `Floristic composition`, desc: `Floristic inventories of different ecosystems` },
+          { name: `Taxonomic diversity`, desc: `Comparison of taxonomic composition across regions` },
+          { name: `Endemic species`, desc: `Distribution and habitat preferences of endemic plants` },
+          { name: `Rare and threatened plants`, desc: `Population assessment of threatened species` },
+          { name: `Invasive alien plants`, desc: `Distribution, abundance and ecological impacts of invasive species` },
+          { name: `Native versus exotic plants`, desc: `Comparison of native and exotic vegetation` },
+          { name: `Plant community composition`, desc: `Changes in species composition along environmental gradients` },
+          { name: `New distribution records`, desc: `Documentation of species in previously unreported locations` },
+          { name: `Phytogeography`, desc: `Geographic distribution of plant species` },
+          { name: `Cryptogamic diversity`, desc: `Field studies of bryophytes, algae, lichens and other cryptogams` }
+        ],
+        questions: [
+          { template: `Floristic Diversity and Community Composition Across an {slot1} Gradient in {slot2}.`, defaults: [`altitudinal`, `arid hills`] },
+          { template: `Distribution Patterns of Endemic and Threatened Plant Species in the {slot1}.`, defaults: [`regional escarpment`] },
+          { template: `Invasion Dynamics of {slot1} Across Different Land-Use Types.`, defaults: [`Prosopis juliflora`] }
+        ]
+      },
+      {
+        id: `ecology`,
+        title: `Plant ecology and community ecology`,
+        cluster: `Biodiversity & Community`,
+        scales: [`S2`, `S3`, `S5`],
+        methods: [`Quadrat sampling`, `Line transects`, `Belt transects`, `Point-centred quarter method`, `Canopy cover assessment`, `DBH measurement`, `Permanent plots`, `Field manipulation experiments`],
+        dimensions: [
+          { name: `Population ecology`, desc: `Plant population size, density, distribution and age structure` },
+          { name: `Community ecology`, desc: `Species composition, dominance and coexistence` },
+          { name: `Vegetation structure`, desc: `Canopy cover, height, basal area and stratification` },
+          { name: `Species interactions`, desc: `Competition, facilitation and mutualism` },
+          { name: `Succession`, desc: `Changes in vegetation following disturbance` },
+          { name: `Habitat preference`, desc: `Plant associations with particular soil and climatic conditions` },
+          { name: `Ecological gradients`, desc: `Vegetation changes along altitude, moisture, salinity and aridity gradients` },
+          { name: `Ecological niches`, desc: `Environmental requirements of individual plant species` },
+          { name: `Community assembly`, desc: `Processes determining plant community composition` },
+          { name: `Coexistence mechanisms`, desc: `Resource partitioning and niche differentiation` },
+          { name: `Edge effects`, desc: `Changes in vegetation near habitat boundaries` },
+          { name: `Vegetation homogenisation`, desc: `Whether different habitats are becoming compositionally similar` }
+        ],
+        questions: [
+          { template: `Do heterogeneous landscapes support greater plant diversity?`, defaults: [] },
+          { template: `Does increasing grazing pressure simplify plant community structure?`, defaults: [] },
+          { template: `How does vegetation composition change along an {slot1} gradient?`, defaults: [`aridity`] },
+          { template: `Do native shrubs facilitate the establishment of other plant species?`, defaults: [] }
+        ]
+      },
+      {
+        id: `functional`,
+        title: `Plant functional ecology`,
+        cluster: `Traits & Ecophysiology`,
+        scales: [`S1`, `S3`, `S4`],
+        methods: [`Plant tissue sampling`, `Root sampling`, `DBH measurement`, `Quadrat sampling`, `Common-garden experiments`],
+        dimensions: [
+          { name: `Leaf functional traits`, desc: `Leaf area, specific leaf area, leaf thickness, leaf dry matter content` },
+          { name: `Stem traits`, desc: `Stem diameter, wood density, bark thickness` },
+          { name: `Root traits`, desc: `Root depth, root length, root-to-shoot ratio` },
+          { name: `Reproductive traits`, desc: `Seed size, seed mass, flower dimensions` },
+          { name: `Dispersal traits`, desc: `Seed dispersal mode, seed appendages` },
+          { name: `Defence traits`, desc: `Thorns, spines, chemical defence, leaf toughness` },
+          { name: `Resource acquisition`, desc: `Nutrient uptake and water acquisition strategies` },
+          { name: `Plant strategies`, desc: `Conservative versus acquisitive resource-use strategies` },
+          { name: `Functional diversity`, desc: `Functional richness, evenness, divergence and dispersion` },
+          { name: `Functional redundancy`, desc: `Extent of trait similarity among species` },
+          { name: `Functional composition`, desc: `Community-weighted mean trait values` }
+        ],
+        questions: [
+          { template: `Functional Trait Syndromes of Woody Vegetation Across an {slot1} Gradient.`, defaults: [`aridity`] },
+          { template: `Functional Diversity of Native Shrub Communities Under Different Grazing Intensities.`, defaults: [] },
+          { template: `Plant Functional Strategies Along Soil Moisture and Nutrient Gradients.`, defaults: [] }
+        ]
+      },
+      {
+        id: `ecophysiology`,
+        title: `Plant ecophysiology`,
+        cluster: `Traits & Ecophysiology`,
+        scales: [`S1`, `S2`],
+        methods: [`Plant tissue sampling`, `Common-garden experiments`, `Field manipulation experiments`, `Soil sampling`],
+        dimensions: [
+          { name: `Photosynthesis`, desc: `Photosynthetic rate, stomatal conductance` },
+          { name: `Respiration`, desc: `Plant and leaf respiration` },
+          { name: `Water relations`, desc: `Leaf water potential, relative water content` },
+          { name: `Water-use efficiency`, desc: `Intrinsic and whole-plant water-use efficiency` },
+          { name: `Pigments`, desc: `Chlorophyll a, chlorophyll b and carotenoids` },
+          { name: `Stress physiology`, desc: `Oxidative stress and stress responses` },
+          { name: `Temperature tolerance`, desc: `Heat tolerance and leaf temperature` },
+          { name: `Drought tolerance`, desc: `Physiological responses to water limitation` },
+          { name: `Salinity tolerance`, desc: `Responses to soil and irrigation salinity` },
+          { name: `Nutrient physiology`, desc: `Nutrient uptake and allocation` },
+          { name: `Adaptation`, desc: `Physiological adaptations to environmental stress` }
+        ],
+        questions: [
+          { template: `Which native tree species demonstrate greater physiological tolerance to drought, fire, or water stress?`, defaults: [] },
+          { template: `How does water availability influence photosynthetic performance?`, defaults: [] },
+          { template: `Do different populations of the same plant species exhibit different drought responses?`, defaults: [] }
+        ]
+      },
+      {
+        id: `phenology`,
+        title: `Plant phenology and climate change`,
+        cluster: `Traits & Ecophysiology`,
+        scales: [`S1`, `S2`, `S3`, `S5`],
+        methods: [`Phenological monitoring`, `Permanent plots`, `Dendrochronology`, `Pollinator observations`],
+        dimensions: [
+          { name: `Leaf phenology`, desc: `Leaf emergence, leaf fall and leaf retention` },
+          { name: `Flowering phenology`, desc: `Flowering onset, peak and duration` },
+          { name: `Fruiting phenology`, desc: `Fruit development and maturation` },
+          { name: `Seed dispersal phenology`, desc: `Timing and seasonality of seed release` },
+          { name: `Seasonal changes`, desc: `Seasonal variation in plant activity` },
+          { name: `Climatic relationships`, desc: `Influence of temperature and rainfall` },
+          { name: `Phenological shifts`, desc: `Changes in flowering and fruiting periods over years` },
+          { name: `Phenological synchrony`, desc: `Synchronisation between plant species` },
+          { name: `Climate sensitivity`, desc: `Responses to drought, warming and rainfall variability` },
+          { name: `Reproductive seasonality`, desc: `Variation in reproductive output across seasons` }
+        ],
+        questions: [
+          { template: `Climate-Driven Shifts in Flowering and Fruiting Phenology of Native Woody Species.`, defaults: [] },
+          { template: `Phenological Responses of Dryland Vegetation to Interannual Rainfall Variability.`, defaults: [] },
+          { template: `Seasonal Availability of Flowers and Fruits in Relation to Pollinator Diversity.`, defaults: [] }
+        ]
+      },
+      {
+        id: `reproductive`,
+        title: `Plant reproductive biology and pollination ecology`,
+        cluster: `Reproduction, Seed & Soil`,
+        scales: [`S1`, `S2`, `S3`, `S5`],
+        methods: [`Pollinator observations`, `Phenological monitoring`, `Germination experiments`, `Field manipulation experiments`],
+        dimensions: [
+          { name: `Floral biology`, desc: `Flower morphology, colour, structure and nectar production` },
+          { name: `Pollination ecology`, desc: `Pollinator diversity and visitation rates` },
+          { name: `Pollination syndromes`, desc: `Floral adaptations to different pollinator groups` },
+          { name: `Breeding systems`, desc: `Self-pollination, cross-pollination and mixed mating` },
+          { name: `Reproductive success`, desc: `Fruit set and seed set` },
+          { name: `Pollen limitation`, desc: `Effects of inadequate pollen transfer` },
+          { name: `Seed production`, desc: `Seed output per plant` },
+          { name: `Seed dispersal`, desc: `Wind, water, animals and gravity-mediated dispersal` },
+          { name: `Seed predation`, desc: `Seed consumption by insects and vertebrates` },
+          { name: `Germination ecology`, desc: `Germination conditions and success` },
+          { name: `Plant–pollinator networks`, desc: `Structure and stability of interaction networks` },
+          { name: `Reproductive isolation`, desc: `Mechanisms limiting gene flow between populations` }
+        ],
+        questions: [
+          { template: `Does habitat fragmentation reduce pollinator visitation?`, defaults: [] },
+          { template: `Are native plants more dependent on specialised pollinators?`, defaults: [] },
+          { template: `Does flowering synchrony influence reproductive success?`, defaults: [] },
+          { template: `How does grazing affect flower production and pollinator activity?`, defaults: [] }
+        ]
+      },
+      {
+        id: `seed`,
+        title: `Seed ecology and regeneration ecology`,
+        cluster: `Reproduction, Seed & Soil`,
+        scales: [`S1`, `S2`, `S3`],
+        methods: [`Seed-bank sampling`, `Germination experiments`, `Permanent plots`, `Quadrat sampling`, `Field manipulation experiments`],
+        dimensions: [
+          { name: `Soil seed bank`, desc: `Abundance, species composition and viability of seeds in soil` },
+          { name: `Seed germination`, desc: `Germination percentage and germination rate` },
+          { name: `Seed dormancy`, desc: `Physical, physiological and ecological dormancy` },
+          { name: `Seedling establishment`, desc: `Survival and recruitment of seedlings` },
+          { name: `Natural regeneration`, desc: `Regeneration of native vegetation` },
+          { name: `Regeneration limitation`, desc: `Seed limitation versus establishment limitation` },
+          { name: `Seed predation`, desc: `Effects of granivores on regeneration` },
+          { name: `Seed dispersal limitation`, desc: `Constraints on colonisation` },
+          { name: `Recruitment dynamics`, desc: `Changes in new plant recruitment` },
+          { name: `Seed longevity`, desc: `Persistence of viable seeds in soil` },
+          { name: `Regeneration niches`, desc: `Environmental conditions favouring establishment` }
+        ],
+        questions: [
+          { template: `Is natural regeneration of native trees limited by soil seed-bank availability or seedling establishment?`, defaults: [] },
+          { template: `How do physical and physiological dormancy regulate recruitment under erratic dryland rainfall?`, defaults: [] }
+        ]
+      },
+      {
+        id: `soil`,
+        title: `Soil–plant interactions and rhizosphere ecology`,
+        cluster: `Reproduction, Seed & Soil`,
+        scales: [`S1`, `S3`, `S4`],
+        methods: [`Soil sampling`, `Root sampling`, `Plant tissue sampling`, `Field manipulation experiments`],
+        dimensions: [
+          { name: `Soil physical properties`, desc: `Texture, bulk density, porosity and moisture` },
+          { name: `Soil chemical properties`, desc: `pH, electrical conductivity and organic carbon` },
+          { name: `Soil nutrients`, desc: `Nitrogen, phosphorus and potassium` },
+          { name: `Rhizosphere properties`, desc: `Soil conditions surrounding plant roots` },
+          { name: `Soil microbial diversity`, desc: `Bacterial and fungal community composition` },
+          { name: `Mycorrhizal associations`, desc: `Arbuscular mycorrhizal fungal colonisation` },
+          { name: `Nitrogen fixation`, desc: `Legume–rhizobia associations` },
+          { name: `Root architecture`, desc: `Root depth and distribution` },
+          { name: `Plant–soil feedback`, desc: `Effects of plants on subsequent plant growth` },
+          { name: `Soil carbon`, desc: `Soil organic carbon associated with vegetation` },
+          { name: `Soil enzyme activity`, desc: `Biological indicators of soil functioning` },
+          { name: `Nutrient cycling`, desc: `Plant contribution to nutrient retention and cycling` }
+        ],
+        questions: [
+          { template: `Does native vegetation improve soil organic carbon?`, defaults: [] },
+          { template: `How do soil properties determine plant species composition?`, defaults: [] },
+          { template: `Do nitrogen-fixing trees facilitate vegetation recovery in degraded lands?`, defaults: [] },
+          { template: `How does grazing influence soil–plant interactions?`, defaults: [] }
+        ]
+      },
+      {
+        id: `ethnobotany`,
+        title: `Ethnobotany and economic botany`,
+        cluster: `Applied, Conservation & Urban`,
+        scales: [`S2`, `S3`, `S5`],
+        methods: [`Ethnobotanical interviews`, `Quadrat sampling`, `Line transects`],
+        dimensions: [
+          { name: `Traditional medicinal plants`, desc: `Documentation of medicinal plant use` },
+          { name: `Indigenous knowledge`, desc: `Traditional knowledge of plant identification and uses` },
+          { name: `Food plants`, desc: `Wild edible plants and food security` },
+          { name: `Fodder plants`, desc: `Plant species used for livestock fodder` },
+          { name: `Fuelwood`, desc: `Woody species used as fuel` },
+          { name: `Fibre plants`, desc: `Plants used for fibre and handicrafts` },
+          { name: `Cultural plants`, desc: `Plants associated with cultural practices` },
+          { name: `Sacred groves`, desc: `Biodiversity and ecological importance` },
+          { name: `Economic valuation`, desc: `Economic importance of native vegetation` },
+          { name: `Harvesting pressure`, desc: `Effects of collection on plant populations` },
+          { name: `Traditional conservation`, desc: `Community-based plant conservation` },
+          { name: `Ethnoveterinary uses`, desc: `Plants used in traditional animal healthcare` }
+        ],
+        questions: [
+          { template: `How do sacred groves preserve threatened native flora compared with surrounding {slot1} landscapes?`, defaults: [`agricultural`] },
+          { template: `Does harvesting pressure alter population structure of priority medicinal and fodder species?`, defaults: [] }
+        ]
+      },
+      {
+        id: `conservation`,
+        title: `Plant conservation biology`,
+        cluster: `Applied, Conservation & Urban`,
+        scales: [`S2`, `S3`, `S5`],
+        methods: [`Permanent plots`, `Seed-bank sampling`, `Plant tissue sampling`, `Quadrat sampling`, `Point-centred quarter method`],
+        dimensions: [
+          { name: `Threat assessment`, desc: `Identifying threats to plant populations` },
+          { name: `Population viability`, desc: `Estimating long-term population persistence` },
+          { name: `Habitat fragmentation`, desc: `Effects of fragmentation on plant populations` },
+          { name: `Habitat degradation`, desc: `Impacts of land-use changes` },
+          { name: `Invasive species`, desc: `Competition between native and invasive plants` },
+          { name: `Conservation prioritisation`, desc: `Identifying priority areas for plant conservation` },
+          { name: `Ex-situ conservation`, desc: `Seed banks and botanical collections` },
+          { name: `In-situ conservation`, desc: `Protecting plants in natural habitats` },
+          { name: `Restoration`, desc: `Recovery of degraded vegetation` },
+          { name: `Rare species monitoring`, desc: `Long-term monitoring of threatened plants` },
+          { name: `Genetic diversity`, desc: `Genetic variation within and among populations` },
+          { name: `Climate refugia`, desc: `Identifying locations that may support plants under future climate conditions` }
+        ],
+        questions: [
+          { template: `Which habitats act as climate refugia and priority conservation zones for rare endemic flora?`, defaults: [] },
+          { template: `How does habitat fragmentation affect genetic diversity and population viability?`, defaults: [] }
+        ]
+      },
+      {
+        id: `restoration`,
+        title: `Restoration ecology and ecological succession`,
+        cluster: `Applied, Conservation & Urban`,
+        scales: [`S2`, `S3`, `S4`, `S5`],
+        methods: [`Permanent plots`, `Field manipulation experiments`, `Quadrat sampling`, `Soil sampling`, `Seed-bank sampling`, `Pollinator observations`],
+        dimensions: [
+          { name: `Natural vs assisted regeneration`, desc: `Comparison of natural versus assisted regeneration pathways` },
+          { name: `Native species selection`, desc: `Native species selection for restoration` },
+          { name: `Life-form establishment`, desc: `Tree, shrub and grass establishment` },
+          { name: `Planting density effects`, desc: `Restoration success under different planting densities` },
+          { name: `Grazing exclusion`, desc: `Effects of grazing exclusion` },
+          { name: `Soil amendments & water harvesting`, desc: `Effects of soil amendments and water harvesting` },
+          { name: `Post-disturbance succession`, desc: `Successional changes following disturbance` },
+          { name: `Mining-affected restoration`, desc: `Restoration of mining-affected landscapes` },
+          { name: `Rangeland restoration`, desc: `Restoration of degraded rangelands` },
+          { name: `Reference ecosystem comparison`, desc: `Comparison of restored and reference ecosystems` },
+          { name: `Functional diversity recovery`, desc: `Recovery of functional diversity` },
+          { name: `Pollinator network recovery`, desc: `Recovery of plant–pollinator interactions` },
+          { name: `Long-term vegetation stability`, desc: `Persistence and trajectory of restored plant communities` }
+        ],
+        questions: [
+          { template: `Do grazing exclusion and soil water-harvesting accelerate functional diversity recovery toward reference ecosystems?`, defaults: [] },
+          { template: `How rapidly do plant–pollinator networks reassemble in restored versus naturally regenerating sites?`, defaults: [] }
+        ]
+      },
+      {
+        id: `agrobotany`,
+        title: `Agro-botany and agricultural plant ecology`,
+        cluster: `Applied, Conservation & Urban`,
+        scales: [`S1`, `S3`, `S4`, `S5`],
+        methods: [`Quadrat sampling`, `Soil sampling`, `Pollinator observations`, `Phenological monitoring`, `Ethnobotanical interviews`],
+        dimensions: [
+          { name: `Crop diversity`, desc: `Diversity of cultivated plant species` },
+          { name: `Crop–weed interactions`, desc: `Competition between crops and weeds` },
+          { name: `Agroforestry`, desc: `Trees and shrubs in agricultural fields` },
+          { name: `Crop phenology`, desc: `Seasonal growth and reproductive cycles` },
+          { name: `Crop–pollinator interactions`, desc: `Pollinator contributions to crop production` },
+          { name: `Soil fertility`, desc: `Influence of crops and trees on soil nutrients` },
+          { name: `Traditional agriculture`, desc: `Indigenous crop varieties and farming systems` },
+          { name: `Crop wild relatives`, desc: `Wild relatives of cultivated plants` },
+          { name: `Weed ecology`, desc: `Distribution and ecological roles of weeds` },
+          { name: `Crop diversification`, desc: `Effects of intercropping and mixed cropping` },
+          { name: `Fallow vegetation`, desc: `Biodiversity and ecosystem functions in fallow fields` },
+          { name: `Agricultural intensification`, desc: `Impacts on plant diversity and vegetation structure` }
+        ],
+        questions: [
+          { template: `How do scattered agroforestry trees and fallow vegetation sustain pollinator diversity and crop yield?`, defaults: [] },
+          { template: `How does agricultural intensification alter weed community functional traits and soil fertility?`, defaults: [] }
+        ]
+      },
+      {
+        id: `avian_interactions`,
+        title: `Plant–animal (Birds in focus) interactions`,
+        cluster: `Interactions & Interdisciplinary`,
+        scales: [`S1`, `S3`, `S4`, `S5`],
+        methods: [`Canopy cover assessment`, `DBH measurement`, `Point-centred quarter method`, `Phenological monitoring`, `Pollinator observations`, `Belt transects`],
+        dimensions: [
+          { name: `Floristic richness & composition`, desc: `Plant, tree, native, shrub, herbaceous richness and homogenisation driving bird assemblages` },
+          { name: `Vertical & structural complexity`, desc: `Tree density, height, DBH, canopy cover, stratification, deadwood, cavities and branch architecture` },
+          { name: `Avian-relevant plant traits`, desc: `Fruit size/output, flowering duration/morphology, leaf insects, thorn density, bark and seed traits` },
+          { name: `Frugivory & seed dispersal`, desc: `Birds consuming native fruits and dispersing seeds via ingestion or external attachment` },
+          { name: `Avian pollination & nectarivory`, desc: `Birds visiting flowers for nectar and transferring pollen` },
+          { name: `Insectivory & herbivory links`, desc: `Birds consuming plant-associated insects, leaves, buds and tissues` },
+          { name: `Nesting & roosting associations`, desc: `Plant species selected for nesting, thorn refuges and communal roosting` },
+          { name: `Phenological tracking`, desc: `Flowering, fruiting, seed availability and leaf flushing driving seasonal bird guilds` },
+          { name: `Landscape vegetation patterns`, desc: `Forest/shrub/grassland cover, patch size, isolation, edge density and connectivity` },
+          { name: `Broader trophic networks`, desc: `Plant–pollinator, herbivore, ant, insect host, fungal, vertebrate facilitation and defence` }
+        ],
+        questions: [
+          { template: `Do native trees support more specialist and insectivorous bird species than exotic trees?`, defaults: [] },
+          { template: `Does vegetation homogenisation lead to avian taxonomic and functional homogenisation?`, defaults: [] },
+          { template: `How do seasonal flowering and fruiting synchrony govern nectarivore and frugivore abundance?`, defaults: [] }
+        ]
+      },
+      {
+        id: `urban`,
+        title: `Urban botany and urban vegetation ecology`,
+        cluster: `Applied, Conservation & Urban`,
+        scales: [`S1`, `S3`, `S4`, `S5`],
+        methods: [`DBH measurement`, `Canopy cover assessment`, `Quadrat sampling`, `Belt transects`, `Plant tissue sampling`],
+        dimensions: [
+          { name: `Urban tree diversity`, desc: `Species composition and abundance of urban trees` },
+          { name: `Urban vegetation structure`, desc: `Canopy cover, tree density and vegetation stratification` },
+          { name: `Native versus exotic vegetation`, desc: `Effects of species selection on biodiversity` },
+          { name: `Urban heat island`, desc: `Vegetation responses to urban temperature` },
+          { name: `Roadside vegetation`, desc: `Impacts of roads and traffic` },
+          { name: `Urban green spaces`, desc: `Diversity across parks, gardens and institutional campuses` },
+          { name: `Pollution tolerance`, desc: `Plant responses to air and soil pollutants` },
+          { name: `Urban tree health`, desc: `Crown condition, disease and mortality` },
+          { name: `Urban greening`, desc: `Ecological outcomes of urban plantation programmes` },
+          { name: `Ecosystem services`, desc: `Shade, cooling, carbon storage and habitat provision` }
+        ],
+        questions: [
+          { template: `How do native versus exotic urban tree assemblages differ in cooling services and avian habitat provision?`, defaults: [] },
+          { template: `How does roadside traffic pollution affect leaf traits and crown health across urban green spaces?`, defaults: [] }
+        ]
+      },
+      {
+        id: `aquatic`,
+        title: `Aquatic botany, wetland vegetation and phycology`,
+        cluster: `Interactions & Interdisciplinary`,
+        scales: [`S1`, `S3`, `S4`, `S5`],
+        methods: [`Quadrat sampling`, `Line transects`, `Belt transects`, `Soil sampling`, `Plant tissue sampling`],
+        dimensions: [
+          { name: `Aquatic macrophytes`, desc: `Emergent, floating and submerged vegetation` },
+          { name: `Wetland vegetation`, desc: `Composition and structure of wetland plants` },
+          { name: `Phytoplankton`, desc: `Diversity and abundance of microscopic photosynthetic organisms` },
+          { name: `Algal diversity`, desc: `Freshwater and terrestrial algae` },
+          { name: `Aquatic plant productivity`, desc: `Biomass and productivity` },
+          { name: `Wetland succession`, desc: `Changes in aquatic plant communities` },
+          { name: `Nutrient enrichment`, desc: `Effects of eutrophication on vegetation` },
+          { name: `Invasive aquatic plants`, desc: `Spread and effects of invasive species` },
+          { name: `Hydrological relationships`, desc: `Effects of water depth and hydroperiod` },
+          { name: `Riparian vegetation`, desc: `Plant diversity along water bodies` },
+          { name: `Wetland ecosystem services`, desc: `Carbon storage, habitat and water-quality functions` }
+        ],
+        questions: [
+          { template: `How do hydroperiod fluctuations and nutrient enrichment reshape emergent versus submerged macrophyte zonation?`, defaults: [] },
+          { template: `How do invasive aquatic macrophytes alter native wetland productivity and water quality?`, defaults: [] }
+        ]
+      },
+      {
+        id: `pathology`,
+        title: `Plant pathology and plant health`,
+        cluster: `Interactions & Interdisciplinary`,
+        scales: [`S1`, `S2`, `S3`],
+        methods: [`Plant tissue sampling`, `Permanent plots`, `Quadrat sampling`, `Phenological monitoring`],
+        dimensions: [
+          { name: `Distribution of plant diseases`, desc: `Spatial occurrence of plant diseases across habitats` },
+          { name: `Seasonal disease prevalence`, desc: `Temporal patterns of infection across seasons` },
+          { name: `Host–pathogen relationships`, desc: `Specificity and dynamics between host flora and pathogens` },
+          { name: `Fungal infections`, desc: `Fungal pathogens affecting foliage, stems and roots` },
+          { name: `Bacterial and viral diseases`, desc: `Field incidence of bacterial and viral symptoms` },
+          { name: `Disease incidence and severity`, desc: `Quantitative scoring of infection intensity` },
+          { name: `Insect vectors and disease transmission`, desc: `Role of arthropod vectors in pathogen spread` },
+          { name: `Plant health along gradients`, desc: `Plant health across environmental gradients` },
+          { name: `Climate stress and susceptibility`, desc: `Effects of drought and heat on disease susceptibility` },
+          { name: `Disease resistance`, desc: `Disease resistance in native and cultivated plants` },
+          { name: `Field assessment of plant mortality`, desc: `Monitoring dieback and mortality events in populations` }
+        ],
+        questions: [
+          { template: `Do drought and heat stress elevate fungal disease severity and mortality in native woody stands?`, defaults: [] },
+          { template: `How does host plant diversity dilute or amplify vector-borne disease incidence?`, defaults: [] }
+        ]
+      },
+      {
+        id: `interdisciplinary`,
+        title: `Additional interdisciplinary research dimensions`,
+        cluster: `Interactions & Interdisciplinary`,
+        scales: [`S1`, `S3`, `S4`, `S5`],
+        methods: [`Dendrochronology`, `Permanent plots`, `Soil sampling`, `Plant tissue sampling`, `Ethnobotanical interviews`, `Field manipulation experiments`],
+        dimensions: [
+          { name: `Landscape botany`, desc: `Influence of landscape composition, fragmentation and connectivity on plant diversity` },
+          { name: `Biogeography`, desc: `Distribution of plant species across geographical regions` },
+          { name: `Climate change ecology`, desc: `Plant responses to warming, drought and rainfall variability` },
+          { name: `Ecological stoichiometry`, desc: `Relationships between carbon, nitrogen and phosphorus in plants` },
+          { name: `Plant invasion ecology`, desc: `Mechanisms and consequences of biological invasions` },
+          { name: `Fire ecology`, desc: `Vegetation responses to fire frequency and intensity` },
+          { name: `Grazing ecology`, desc: `Effects of livestock grazing on vegetation` },
+          { name: `Pollutant ecology`, desc: `Plant responses to heavy metals, pesticides and air pollutants` },
+          { name: `Ecotoxicology`, desc: `Effects of contaminants on plant growth and physiology` },
+          { name: `Ecosystem services`, desc: `Pollination support, soil conservation, carbon storage and fodder production` },
+          { name: `Biocultural conservation`, desc: `Relationships between plant diversity and cultural practices` },
+          { name: `Paleobotany`, desc: `Fossil plant records and historical vegetation reconstruction` },
+          { name: `Dendroecology`, desc: `Tree-ring analysis for understanding historical growth and climate` },
+          { name: `Remote sensing of vegetation`, desc: `Mapping vegetation cover, productivity and phenology` },
+          { name: `Socioecological systems`, desc: `How human decisions influence plant communities and vegetation management` }
+        ],
+        questions: [
+          { template: `How do fire frequency and grazing regimes interact across socioecological landscapes to shape vegetation cover?`, defaults: [] },
+          { template: `Can dendroecological tree-ring chronologies and remote sensing reveal historical drought sensitivity?`, defaults: [] }
+        ]
+      }
+    ];
+
+    const AVIAN_DATA = {
+      richness: {
+        title: `Botanical Parameters & Bird-Related Research Questions`,
+        col1: `Botanical Parameter`,
+        col2: `Bird-Related Research Question`,
+        rows: [
+          { a: `Plant species richness`, b: `Does greater plant species richness support greater bird richness?` },
+          { a: `Tree species diversity`, b: `Do diverse tree communities support diverse bird assemblages?` },
+          { a: `Native plant diversity`, b: `Do native trees support more bird species than exotic trees?` },
+          { a: `Shrub diversity`, b: `Does shrub diversity influence understory bird richness?` },
+          { a: `Herbaceous diversity`, b: `Does ground vegetation support greater insectivorous bird diversity?` },
+          { a: `Plant community composition`, b: `Does plant composition determine bird community composition?` },
+          { a: `Vegetation homogenisation`, b: `Does vegetation homogenisation lead to avian community homogenisation?` },
+          { a: `Rare plant species`, b: `Do uncommon plant species support specialist birds?` }
+        ]
+      },
+      structure: {
+        title: `Vegetation Structural Variables & Avian Habitat Responses`,
+        col1: `Botanical Variable`,
+        col2: `Avian Response`,
+        rows: [
+          { a: `Tree density`, b: `Bird abundance and species richness` },
+          { a: `Tree height`, b: `Vertical habitat use` },
+          { a: `DBH`, b: `Availability of large-tree habitats` },
+          { a: `Canopy cover`, b: `Canopy-associated bird diversity` },
+          { a: `Shrub density`, b: `Understory bird abundance` },
+          { a: `Ground vegetation cover`, b: `Ground-foraging bird occurrence` },
+          { a: `Vegetation stratification`, b: `Vertical niche partitioning` },
+          { a: `Tree canopy complexity`, b: `Bird habitat complexity` },
+          { a: `Deadwood availability`, b: `Cavity-nesting and deadwood-associated birds` },
+          { a: `Tree cavities`, b: `Cavity-nesting bird occurrence` },
+          { a: `Branch architecture`, b: `Perching and nesting opportunities` }
+        ]
+      },
+      traits: {
+        title: `Plant Functional Traits & Avian Foraging/Nesting Guilds`,
+        col1: `Plant Functional Trait`,
+        col2: `Potential Bird Response`,
+        rows: [
+          { a: `Fruit size`, b: `Fruit-eating bird composition` },
+          { a: `Fruit production`, b: `Frugivore abundance` },
+          { a: `Flowering duration`, b: `Nectarivore activity` },
+          { a: `Flower morphology`, b: `Nectar-feeding bird associations` },
+          { a: `Leaf characteristics`, b: `Insect availability and insectivorous birds` },
+          { a: `Tree height`, b: `Canopy-foraging guilds` },
+          { a: `Branch architecture`, b: `Perching and nesting guilds` },
+          { a: `Thorn density`, b: `Bird refuge and nesting associations` },
+          { a: `Bark characteristics`, b: `Bark-foraging birds` },
+          { a: `Seed characteristics`, b: `Granivore and seed-disperser diversity` }
+        ]
+      },
+      interactions: {
+        title: `Direct Plant–Bird Interaction Guilds`,
+        col1: `Interaction`,
+        col2: `Research Possibilities`,
+        rows: [
+          { a: `Frugivory`, b: `Birds consuming fruits of native plants` },
+          { a: `Seed dispersal`, b: `Birds dispersing seeds through ingestion or external attachment` },
+          { a: `Pollination`, b: `Birds visiting flowers for nectar and transferring pollen` },
+          { a: `Herbivory`, b: `Birds feeding on leaves, buds and other plant tissues` },
+          { a: `Insectivory`, b: `Birds consuming insects associated with particular plant species` },
+          { a: `Nesting associations`, b: `Bird species selecting particular plant species for nesting` },
+          { a: `Roosting associations`, b: `Plant species used as communal roosting sites` },
+          { a: `Mutualistic interactions`, b: `Plant–bird relationships benefiting both partners` }
+        ]
+      },
+      phenology: {
+        title: `Botanical–Avian Phenological Synchrony`,
+        col1: `Botanical Observation`,
+        col2: `Avian Observation`,
+        rows: [
+          { a: `Flowering onset`, b: `Nectarivore arrival and activity` },
+          { a: `Flowering intensity`, b: `Nectar-feeding frequency` },
+          { a: `Fruit availability`, b: `Frugivore abundance` },
+          { a: `Fruit maturation`, b: `Seasonal changes in fruit-eating birds` },
+          { a: `Seed availability`, b: `Granivore activity` },
+          { a: `Leaf flushing`, b: `Insectivorous bird activity` },
+          { a: `Leaf fall`, b: `Changes in vegetation-dependent birds` },
+          { a: `Seasonal productivity`, b: `Seasonal bird richness and abundance` }
+        ]
+      },
+      landscape: {
+        title: `Landscape-Level Botanical Variables & Avian Assemblages`,
+        col1: `Landscape-Level Botanical Variable`,
+        col2: `Bird Response`,
+        rows: [
+          { a: `Forest cover`, b: `Forest-associated bird diversity` },
+          { a: `Tree cover`, b: `Tree-associated bird richness` },
+          { a: `Shrubland cover`, b: `Scrub-associated birds` },
+          { a: `Grassland cover`, b: `Grassland specialists` },
+          { a: `Vegetation patch size`, b: `Area sensitivity` },
+          { a: `Patch isolation`, b: `Bird occurrence and connectivity` },
+          { a: `Edge density`, b: `Edge-associated bird abundance` },
+          { a: `Landscape heterogeneity`, b: `Taxonomic and functional diversity` },
+          { a: `Vegetation connectivity`, b: `Movement and habitat continuity` },
+          { a: `Land-cover diversity`, b: `Bird community composition` },
+          { a: `Native vegetation proportion`, b: `Habitat-specialist occurrence` }
+        ]
+      },
+      broader: {
+        title: `Broader Plant–Animal & Trophic Network Dimensions`,
+        col1: `Interaction Dimension`,
+        col2: `Ecological Focus`,
+        rows: [
+          { a: `Plant–pollinator interactions`, b: `Floral visitation, pollen transfer and network stability` },
+          { a: `Plant–herbivore interactions`, b: `Foliar, bud and woody tissue herbivory pressures` },
+          { a: `Plant–seed disperser interactions`, b: `Endozoochory and epizoochory dispersal pathways` },
+          { a: `Plant–frugivore relationships`, b: `Fruit trait matching and frugivore reliance` },
+          { a: `Plant–granivore relationships`, b: `Pre- and post-dispersal seed predation dynamics` },
+          { a: `Plant–bird nesting associations`, b: `Selective substrate and thorn-refuge nesting` },
+          { a: `Plant–ant interactions`, b: `Extrafloral nectaries, ant-protection and myrmecochory` },
+          { a: `Plant–insect host relationships`, b: `Host-plant specificity for phytophagous insects` },
+          { a: `Plant–fungal associations`, b: `Mutualistic mycorrhizae and fungal endophytes/pathogens` },
+          { a: `Plant–vertebrate facilitation`, b: `Nurse-plant shelter, perches and microhabitat buffering` },
+          { a: `Plant defence against herbivory`, b: `Spines, thorns, leaf toughness and secondary metabolites` },
+          { a: `Trophic networks involving plants`, b: `Multi-trophic cascades linking plants, insects and birds` }
+        ]
+      }
+    };
+
+    const AVIAN_GUILDS = [
+      { label: `Insectivores & Bark/Canopy Foragers`, pct: 84, colorClass: `` },
+      { label: `Frugivores & Seed Dispersers`, pct: 76, colorClass: `is-ochre` },
+      { label: `Nectarivores & Avian Pollinators`, pct: 64, colorClass: `is-terra` },
+      { label: `Cavity, Thorn-Refuge & Roosting Guilds`, pct: 72, colorClass: `is-slate` }
+    ];
+
+    const METHODOLOGIES = [
+      { name: `Quadrat sampling`, app: `Plant abundance, density, frequency and vegetation composition`, scales: [`S2`, `S3`] },
+      { name: `Line transects`, app: `Vegetation distribution and species associations`, scales: [`S3`, `S5`] },
+      { name: `Belt transects`, app: `Vegetation structure and environmental gradients`, scales: [`S3`, `S5`] },
+      { name: `Point-centred quarter method`, app: `Woody vegetation density and structure`, scales: [`S2`, `S3`] },
+      { name: `Canopy cover assessment`, app: `Vegetation cover and habitat structure`, scales: [`S3`, `S4`] },
+      { name: `DBH measurement`, app: `Tree size and basal area`, scales: [`S1`, `S2`, `S3`] },
+      { name: `Phenological monitoring`, app: `Flowering, fruiting and leafing patterns`, scales: [`S1`, `S2`, `S3`] },
+      { name: `Permanent plots`, app: `Long-term changes in vegetation`, scales: [`S2`, `S3`, `S4`] },
+      { name: `Seed-bank sampling`, app: `Soil seed-bank diversity and abundance`, scales: [`S2`, `S3`] },
+      { name: `Soil sampling`, app: `Soil–vegetation relationships`, scales: [`S1`, `S4`] },
+      { name: `Root sampling`, app: `Root distribution and below-ground traits`, scales: [`S1`, `S4`] },
+      { name: `Germination experiments`, app: `Seed viability and establishment`, scales: [`S1`, `S2`] },
+      { name: `Common-garden experiments`, app: `Differences in plant responses under standardised conditions`, scales: [`S1`, `S2`] },
+      { name: `Field manipulation experiments`, app: `Effects of grazing exclusion, watering or nutrient addition`, scales: [`S2`, `S3`, `S4`] },
+      { name: `Pollinator observations`, app: `Plant–pollinator interactions`, scales: [`S1`, `S3`] },
+      { name: `Ethnobotanical interviews`, app: `Traditional knowledge and plant utilisation`, scales: [`S3`, `S5`] },
+      { name: `Dendrochronology`, app: `Historical growth and climate relationships`, scales: [`S1`, `S4`, `S5`] },
+      { name: `Plant tissue sampling`, app: `Physiological, biochemical and genetic analyses`, scales: [`S1`, `S2`] }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    const appState = {
+      selectedScale: `ALL`,
+      selectedCluster: `ALL`,
+      searchQuery: ``,
+      explorerMode: `dossier`,
+      selectedDomainId: `taxonomy`,
+      avianCategory: `richness`,
+      methodSearch: ``,
+      pins: [],           // { id, label, type }
+      composer: {
+        bio: `Native shrubs`,
+        eco: `competition and shrub facilitation`,
+        env: `livestock grazing intensity`,
+        ana: `leaf and wood functional trait syndromes (SLA, LDMC, wood density)`,
+        app: `ecological restoration of degraded rangelands and mined lands`,
+        site: `Semi-arid dryland scrub`,
+        notes: ``
+      },
+      savedBlueprints: [],
+      slotOverrides: {}
+    };
+
+    let depthChartInstance = null;
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            selectedScale: appState.selectedScale,
+            selectedCluster: appState.selectedCluster,
+            selectedDomainId: appState.selectedDomainId,
+            avianCategory: appState.avianCategory,
+            pins: appState.pins,
+            composer: appState.composer,
+            savedBlueprints: appState.savedBlueprints,
+            slotOverrides: appState.slotOverrides
+          });
+        }
+      } catch (err) {
+        // Silent fallback when running outside host container
+      }
+    }
+
+    function restoreState(saved) {
+      if (!saved || typeof saved !== `object`) return;
+      if (saved.selectedScale) appState.selectedScale = saved.selectedScale;
+      if (saved.selectedCluster) appState.selectedCluster = saved.selectedCluster;
+      if (saved.selectedDomainId) appState.selectedDomainId = saved.selectedDomainId;
+      if (saved.avianCategory) appState.avianCategory = saved.avianCategory;
+      if (Array.isArray(saved.pins)) appState.pins = saved.pins;
+      if (saved.composer && typeof saved.composer === `object`) {
+        appState.composer = Object.assign({}, appState.composer, saved.composer);
+      }
+      if (Array.isArray(saved.savedBlueprints)) appState.savedBlueprints = saved.savedBlueprints;
+      if (saved.slotOverrides && typeof saved.slotOverrides === `object`) appState.slotOverrides = saved.slotOverrides;
+    }
+
+    // =========================================================================
+    // 3. FILTERING & DOMAIN EXPLORER RENDERING
+    // =========================================================================
+    function getFilteredDomains() {
+      const q = appState.searchQuery.trim().toLowerCase();
+      return DOMAINS.filter(function(d) {
+        const scaleOk = appState.selectedScale === `ALL` || d.scales.includes(appState.selectedScale);
+        const clusterOk = appState.selectedCluster === `ALL` || d.cluster === appState.selectedCluster;
+        if (!scaleOk || !clusterOk) return false;
+        if (!q) return true;
+        const hay = [
+          d.title,
+          d.cluster,
+          d.dimensions.map(function(x) { return x.name + ` ` + x.desc; }).join(` `),
+          d.questions.map(function(x) { return x.template; }).join(` `),
+          d.methods.join(` `)
+        ].join(` `).toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function setScaleFilter(scaleId) {
+      appState.selectedScale = scaleId;
+      renderAll();
+      persistState();
+    }
+
+    function onSearchInput(val) {
+      appState.searchQuery = val;
+      renderExplorer();
+      renderKPIs();
+    }
+
+    function onClusterChange(val) {
+      appState.selectedCluster = val;
+      renderExplorer();
+      renderKPIs();
+      persistState();
+    }
+
+    function resetExplorerFilters() {
+      appState.selectedScale = `ALL`;
+      appState.selectedCluster = `ALL`;
+      appState.searchQuery = ``;
+      const searchEl = document.getElementById(`search-input`);
+      const clusterEl = document.getElementById(`cluster-select`);
+      if (searchEl) searchEl.value = ``;
+      if (clusterEl) clusterEl.value = `ALL`;
+      renderAll();
+      persistState();
+    }
+
+    function setExplorerMode(mode) {
+      appState.explorerMode = mode;
+      const dossierBtn = document.getElementById(`mode-dossier-btn`);
+      const tableBtn = document.getElementById(`mode-table-btn`);
+      const dossierWs = document.getElementById(`dossier-workspace`);
+      const tableWs = document.getElementById(`flat-table-workspace`);
+      if (dossierBtn) dossierBtn.classList.toggle(`is-active`, mode === `dossier`);
+      if (tableBtn) tableBtn.classList.toggle(`is-active`, mode === `table`);
+      if (dossierWs) dossierWs.style.display = mode === `dossier` ? `grid` : `none`;
+      if (tableWs) tableWs.style.display = mode === `table` ? `flex` : `none`;
+      renderExplorer();
+    }
+
+    function selectDomain(domainId) {
+      appState.selectedDomainId = domainId;
+      renderExplorer();
+      persistState();
+    }
+
+    function updateQuestionSlot(key, value) {
+      appState.slotOverrides[key] = value;
+      persistState();
+    }
+
+    function renderScaleStrip() {
+      const container = document.getElementById(`scale-strip-buttons`);
+      const descEl = document.getElementById(`active-scale-desc`);
+      if (container) {
+        const buttons = container.querySelectorAll(`.scale-cell`);
+        buttons.forEach(function(btn) {
+          const s = btn.getAttribute(`data-scale`);
+          btn.classList.remove(`is-peak`, `is-prep`);
+          if (s === appState.selectedScale) {
+            btn.classList.add(`is-peak`);
+          } else if (appState.selectedScale === `ALL` && s !== `ALL`) {
+            btn.classList.add(`is-prep`);
+          }
+        });
+      }
+      if (descEl) {
+        if (appState.selectedScale === `ALL`) {
+          descEl.textContent = `All 5 spatial scales active — click any scale to filter domains, methods, and dimensions.`;
+        } else {
+          const found = SPATIAL_SCALES.find(function(x) { return x.id === appState.selectedScale; });
+          descEl.textContent = found ? `Filtered to ${found.id} (${found.name}): ${found.focus}` : ``;
+        }
+      }
+
+      const refList = document.getElementById(`scale-reference-list`);
+      if (refList) {
+        refList.innerHTML = SPATIAL_SCALES.map(function(s) {
+          const isSelected = appState.selectedScale === s.id;
+          return `
+            <div style="display: flex; gap: var(--space-sm); align-items: baseline; padding: var(--space-xs) var(--space-sm); border-radius: var(--rounded-sm); background: ${isSelected ? `var(--primary-container)` : `var(--background)`};">
+              <span class="tag ${isSelected ? `tag-leaf` : `tag-ochre`}" style="flex-shrink: 0;">${s.id}</span>
+              <div>
+                <strong style="font-size: 0.9rem;">${s.name}:</strong>
+                <span style="font-size: 0.875rem; color: var(--on-surface-variant);"> ${s.focus}</span>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    function renderKPIs() {
+      const filtered = getFilteredDomains();
+      const totalDims = DOMAINS.reduce(function(acc, d) { return acc + d.dimensions.length; }, 0)
+        + Object.keys(AVIAN_DATA).reduce(function(acc, k) { return acc + AVIAN_DATA[k].rows.length; }, 0);
+      const filteredMethods = METHODOLOGIES.filter(function(m) {
+        return appState.selectedScale === `ALL` || m.scales.includes(appState.selectedScale);
+      });
+
+      const dEl = document.getElementById(`kpi-domains`);
+      const dSub = document.getElementById(`kpi-domains-sub`);
+      const dimEl = document.getElementById(`kpi-dimensions`);
+      const mEl = document.getElementById(`kpi-methods`);
+      const mSub = document.getElementById(`kpi-methods-sub`);
+      const pEl = document.getElementById(`kpi-pinned`);
+
+      if (dEl) dEl.textContent = String(filtered.length);
+      if (dSub) dSub.textContent = filtered.length === DOMAINS.length ? `Showing all 17 sub-disciplines` : `Filtered from 17 sub-disciplines`;
+      if (dimEl) dimEl.textContent = String(totalDims);
+      if (mEl) mEl.textContent = String(filteredMethods.length);
+      if (mSub) mSub.textContent = appState.selectedScale === `ALL` ? `Mapped to 5 spatial scales` : `Active at ${appState.selectedScale}`;
+      if (pEl) pEl.textContent = `${appState.pins.length} pinned`;
+    }
+
+    function formatQuestionWithSlots(domainId, qIdx, qObj) {
+      let text = qObj.template;
+      qObj.defaults.forEach(function(defVal, sIdx) {
+        const slotName = `{slot${sIdx + 1}}`;
+        const key = `${domainId}_${qIdx}_${sIdx}`;
+        const val = appState.slotOverrides[key] !== undefined ? appState.slotOverrides[key] : defVal;
+        const inputHtml = `<input type="text" class="inline-slot" aria-label="Custom study variable ${sIdx + 1}" value="${escapeHtml(val)}" oninput="updateQuestionSlot('${key}', this.value)">`;
+        text = text.replace(slotName, inputHtml);
+      });
+      return text;
+    }
+
+    function isPinned(id) {
+      return appState.pins.some(function(p) { return p.id === id; });
+    }
+
+    function togglePin(id, label, type) {
+      const idx = appState.pins.findIndex(function(p) { return p.id === id; });
+      if (idx >= 0) {
+        appState.pins.splice(idx, 1);
+      } else {
+        appState.pins.push({ id: id, label: label, type: type });
+      }
+      renderKPIs();
+      renderExplorer();
+      renderAvianSection();
+      renderMethodologies();
+      renderPinnedDrawer();
+      persistState();
+    }
+
+    function clearPins() {
+      appState.pins = [];
+      renderKPIs();
+      renderExplorer();
+      renderAvianSection();
+      renderMethodologies();
+      renderPinnedDrawer();
+      persistState();
+    }
+
+    function renderExplorer() {
+      const filtered = getFilteredDomains();
+      const listEl = document.getElementById(`domain-list`);
+      const dossierEl = document.getElementById(`domain-dossier`);
+      const clusterEl = document.getElementById(`cluster-select`);
+      if (clusterEl && clusterEl.value !== appState.selectedCluster) {
+        clusterEl.value = appState.selectedCluster;
+      }
+
+      if (!filtered.some(function(d) { return d.id === appState.selectedDomainId; }) && filtered.length > 0) {
+        appState.selectedDomainId = filtered[0].id;
+      }
+
+      if (listEl) {
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="empty-state"><strong>No matching domains</strong><p>Try clearing your search keyword or switching back to All Scales.</p><button type="button" class="btn btn-secondary btn-sm" onclick="resetExplorerFilters()">Reset Filters</button></div>`;
+        } else {
+          listEl.innerHTML = filtered.map(function(d) {
+            const active = d.id === appState.selectedDomainId;
+            return `
+              <button type="button" class="domain-item ${active ? `is-selected` : ``}" onclick="selectDomain('${d.id}')" role="option" aria-selected="${active}">
+                <div class="domain-item-top">
+                  <span class="domain-item-title">${escapeHtml(d.title)}</span>
+                  <span class="domain-item-count">${d.dimensions.length} dims</span>
+                </div>
+                <span class="domain-item-meta">${escapeHtml(d.cluster)} · ${d.scales.join(` `)}</span>
+              </button>
+            `;
+          }).join(``);
+        }
+      }
+
+      const activeDomain = filtered.find(function(d) { return d.id === appState.selectedDomainId; });
+      if (dossierEl) {
+        if (!activeDomain) {
+          dossierEl.innerHTML = `<div class="empty-state"><strong>No domain selected</strong><p>Adjust your search or spatial scale filter to view a domain dossier.</p></div>`;
+        } else {
+          const q = appState.searchQuery.trim().toLowerCase();
+          const dims = activeDomain.dimensions.filter(function(dim) {
+            if (!q) return true;
+            return (dim.name + ` ` + dim.desc).toLowerCase().includes(q) || activeDomain.title.toLowerCase().includes(q);
+          });
+          const rowsToShow = dims.length > 0 ? dims : activeDomain.dimensions;
+
+          const dimRowsHtml = rowsToShow.map(function(dim, i) {
+            const pinId = `dim_${activeDomain.id}_${i}`;
+            const pinned = isPinned(pinId);
+            return `
+              <tr>
+                <td class="dim-name">${escapeHtml(dim.name)}</td>
+                <td>${escapeHtml(dim.desc)}</td>
+                <td style="width: 96px;">
+                  <button type="button" class="btn-pin ${pinned ? `is-pinned` : ``}" onclick="togglePin('${pinId}', '${escapeJsAttr(dim.name + ` (` + activeDomain.title + `)`)}', 'Dimension')">
+                    ${pinned ? `Pinned` : `+ Pin`}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join(``);
+
+          const questionsHtml = activeDomain.questions.map(function(qObj, qIdx) {
+            return `
+              <div class="question-card">
+                <div class="question-text">${formatQuestionWithSlots(activeDomain.id, qIdx, qObj)}</div>
+              </div>
+            `;
+          }).join(``);
+
+          const methodTags = activeDomain.methods.map(function(m) {
+            return `<span class="tag tag-loam">${escapeHtml(m)}</span>`;
+          }).join(``);
+
+          const scaleTags = activeDomain.scales.map(function(s) {
+            return `<span class="tag tag-leaf">${s}</span>`;
+          }).join(``);
+
+          dossierEl.innerHTML = `
+            <div class="dossier-header">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-xs);">
+                <span class="mono-label">${escapeHtml(activeDomain.cluster)}</span>
+                <div class="dossier-badges">${scaleTags}</div>
+              </div>
+              <h2>${escapeHtml(activeDomain.title)}</h2>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Research Dimension</th>
+                    <th>Variables / Possible Field Research</th>
+                    <th>Blueprint</th>
+                  </tr>
+                </thead>
+                <tbody>${dimRowsHtml}</tbody>
+              </table>
+            </div>
+
+            <div class="questions-box">
+              <span class="mono-label">Research Questions &amp; Interactive Variable Templates</span>
+              ${questionsHtml}
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: var(--space-xs);">
+              <span class="mono-label">Primary Field Methodologies</span>
+              <div class="pill-row">${methodTags}</div>
+            </div>
+          `;
+        }
+      }
+
+      // Render Flat Cross-Domain Table
+      const flatBody = document.getElementById(`flat-table-body`);
+      const flatCount = document.getElementById(`flat-table-count`);
+      if (flatBody) {
+        const q = appState.searchQuery.trim().toLowerCase();
+        const matches = [];
+        filtered.forEach(function(d) {
+          d.dimensions.forEach(function(dim, idx) {
+            const text = (d.title + ` ` + dim.name + ` ` + dim.desc).toLowerCase();
+            if (!q || text.includes(q)) {
+              matches.push({ domain: d, dim: dim, idx: idx });
+            }
+          });
+        });
+        if (flatCount) flatCount.textContent = `${matches.length} matching dimensions across ${filtered.length} domains`;
+        if (matches.length === 0) {
+          flatBody.innerHTML = `<tr><td colspan="5">No matching dimensions found for this query and scale filter.</td></tr>`;
+        } else {
+          flatBody.innerHTML = matches.map(function(m) {
+            const pinId = `dim_${m.domain.id}_${m.idx}`;
+            const pinned = isPinned(pinId);
+            return `
+              <tr>
+                <td style="font-size: 0.85rem; color: var(--secondary);">${escapeHtml(m.domain.title)}</td>
+                <td class="dim-name">${escapeHtml(m.dim.name)}</td>
+                <td>${escapeHtml(m.dim.desc)}</td>
+                <td><span class="mono-label">${m.domain.scales.join(` `)}</span></td>
+                <td>
+                  <button type="button" class="btn-pin ${pinned ? `is-pinned` : ``}" onclick="togglePin('${pinId}', '${escapeJsAttr(m.dim.name)}', 'Dimension')">
+                    ${pinned ? `Pinned` : `+ Pin`}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join(``);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. CHART.JS DOMAIN DEPTH OVERVIEW
+    // =========================================================================
+    function renderDomainChart() {
+      const canvas = document.getElementById(`domain-depth-chart`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const clusterColors = {
+        'Biodiversity & Community': getCssVar(`--data-1`),
+        'Traits & Ecophysiology': getCssVar(`--data-2`),
+        'Reproduction, Seed & Soil': getCssVar(`--data-3`),
+        'Applied, Conservation & Urban': getCssVar(`--data-4`),
+        'Interactions & Interdisciplinary': getCssVar(`--secondary`)
+      };
+
+      const labels = DOMAINS.map(function(d) {
+        return d.title.length > 34 ? d.title.slice(0, 32) + `…` : d.title;
+      });
+      const counts = DOMAINS.map(function(d) { return d.dimensions.length; });
+      const bgColors = DOMAINS.map(function(d) {
+        return clusterColors[d.cluster] || getCssVar(`--data-1`);
+      });
+
+      if (depthChartInstance) {
+        depthChartInstance.destroy();
+      }
+
+      depthChartInstance = new Chart(canvas.getContext(`2d`), {
+        type: `bar`,
+        data: {
+          labels: labels,
+          datasets: [{
+            label: `Dimensions`,
+            data: counts,
+            backgroundColor: bgColors,
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          indexAxis: `y`,
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: function(evt, elements) {
+            if (elements && elements.length > 0) {
+              const idx = elements[0].index;
+              if (DOMAINS[idx]) {
+                setExplorerMode(`dossier`);
+                selectDomain(DOMAINS[idx].id);
+                const el = document.getElementById(`domain-explorer`);
+                if (el) el.scrollIntoView({ behavior: `smooth`, block: `start` });
+              }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: function(items) {
+                  const idx = items[0].dataIndex;
+                  return DOMAINS[idx] ? DOMAINS[idx].title : ``;
+                },
+                label: function(item) {
+                  const d = DOMAINS[item.dataIndex];
+                  return `${item.raw} research dimensions · Scales: ${d.scales.join(`, `)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: getCssVar(`--outline-variant`) },
+              ticks: {
+                color: getCssVar(`--secondary`),
+                font: { family: `Geist Mono`, size: 11 }
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: {
+                color: getCssVar(`--on-surface`),
+                font: { family: `Nunito Sans`, size: 11, weight: `600` }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. AVIAN-BOTANICAL INTERACTION MATRIX
+    // =========================================================================
+    function setAvianCategory(cat) {
+      appState.avianCategory = cat;
+      renderAvianSection();
+      persistState();
+    }
+
+    function renderAvianSection() {
+      const tabRow = document.getElementById(`avian-tab-row`);
+      if (tabRow) {
+        tabRow.querySelectorAll(`.pill-btn`).forEach(function(btn) {
+          btn.classList.toggle(`is-active`, btn.getAttribute(`data-avian`) === appState.avianCategory);
+        });
+      }
+
+      const data = AVIAN_DATA[appState.avianCategory] || AVIAN_DATA.richness;
+      const titleEl = document.getElementById(`avian-table-title`);
+      const countEl = document.getElementById(`avian-table-count`);
+      const col1El = document.getElementById(`avian-col-1`);
+      const col2El = document.getElementById(`avian-col-2`);
+      const bodyEl = document.getElementById(`avian-table-body`);
+
+      if (titleEl) titleEl.textContent = data.title;
+      if (countEl) countEl.textContent = `${data.rows.length} entries`;
+      if (col1El) col1El.textContent = data.col1;
+      if (col2El) col2El.textContent = data.col2;
+
+      if (bodyEl) {
+        bodyEl.innerHTML = data.rows.map(function(r, idx) {
+          const pinId = `avian_${appState.avianCategory}_${idx}`;
+          const pinned = isPinned(pinId);
+          return `
+            <tr>
+              <td class="dim-name">${escapeHtml(r.a)}</td>
+              <td>${escapeHtml(r.b)}</td>
+              <td style="width: 96px;">
+                <button type="button" class="btn-pin ${pinned ? `is-pinned` : ``}" onclick="togglePin('${pinId}', '${escapeJsAttr(r.a + ` → ` + r.b)}', 'Avian Link')">
+                  ${pinned ? `Pinned` : `+ Pin`}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join(``);
+      }
+
+      const barsEl = document.getElementById(`avian-guild-bars`);
+      if (barsEl) {
+        barsEl.innerHTML = AVIAN_GUILDS.map(function(g) {
+          return `
+            <div class="guild-row">
+              <div class="guild-row-head">
+                <span>${escapeHtml(g.label)}</span>
+                <span class="mono-label">${g.pct}% matrix coverage</span>
+              </div>
+              <div class="guild-track">
+                <div class="guild-fill ${g.colorClass}" style="width: ${g.pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    // =========================================================================
+    // 6. FIELD-BASED METHODOLOGIES
+    // =========================================================================
+    function onMethodSearch(val) {
+      appState.methodSearch = val;
+      renderMethodologies();
+    }
+
+    function renderMethodologies() {
+      const gridEl = document.getElementById(`methods-grid`);
+      if (!gridEl) return;
+
+      const q = appState.methodSearch.trim().toLowerCase();
+      const list = METHODOLOGIES.filter(function(m) {
+        const scaleOk = appState.selectedScale === `ALL` || m.scales.includes(appState.selectedScale);
+        const searchOk = !q || (m.name + ` ` + m.app).toLowerCase().includes(q);
+        return scaleOk && searchOk;
+      });
+
+      if (list.length === 0) {
+        gridEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><strong>No matching field methodologies</strong><p>Clear your method filter or switch spatial scales to inspect all 18 protocols.</p></div>`;
+        return;
+      }
+
+      gridEl.innerHTML = list.map(function(m) {
+        const pinId = `method_${m.name.toLowerCase().replace(/[^a-z0-9]/g, `_`)}`;
+        const pinned = isPinned(pinId);
+        const dots = SPATIAL_SCALES.map(function(s) {
+          const active = m.scales.includes(s.id);
+          return `<span class="scale-dot ${active ? `is-active` : ``}" title="${s.id}: ${s.name}">${s.id}</span>`;
+        }).join(``);
+
+        return `
+          <div class="card-wrapper">
+            <article class="method-card">
+              <div style="display: flex; flex-direction: column; gap: var(--space-xs);">
+                <div class="method-card-head" style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+                  <h3 style="font-size: 1.05rem;">${escapeHtml(m.name)}</h3>
+                  <button type="button" class="btn-pin ${pinned ? `is-pinned` : ``}" onclick="togglePin('${pinId}', '${escapeJsAttr(m.name)}', 'Method')">
+                    ${pinned ? `Pinned` : `+ Pin`}
+                  </button>
+                </div>
+                <p style="font-size: 0.9rem;">${escapeHtml(m.app)}</p>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; padding-top: var(--space-xs); border-top: var(--border-soft);">
+                <span class="mono-label">Scales</span>
+                <div class="method-scale-dots">${dots}</div>
+              </div>
+            </article>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    // =========================================================================
+    // 7. 5-COMPONENT TOPIC COMPOSER & SAVED BLUEPRINTS
+    // =========================================================================
+    function syncComposerInputsFromState() {
+      const ids = {
+        'comp-bio': appState.composer.bio,
+        'comp-eco': appState.composer.eco,
+        'comp-env': appState.composer.env,
+        'comp-ana': appState.composer.ana,
+        'comp-app': appState.composer.app,
+        'comp-site': appState.composer.site,
+        'comp-notes': appState.composer.notes
+      };
+      Object.keys(ids).forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.value = ids[id] || ``;
+      });
+    }
+
+    function updateComposer() {
+      const bioEl = document.getElementById(`comp-bio`);
+      const ecoEl = document.getElementById(`comp-eco`);
+      const envEl = document.getElementById(`comp-env`);
+      const anaEl = document.getElementById(`comp-ana`);
+      const appEl = document.getElementById(`comp-app`);
+      const siteEl = document.getElementById(`comp-site`);
+      const notesEl = document.getElementById(`comp-notes`);
+
+      if (bioEl) appState.composer.bio = bioEl.value;
+      if (ecoEl) appState.composer.eco = ecoEl.value;
+      if (envEl) appState.composer.env = envEl.value;
+      if (anaEl) appState.composer.ana = anaEl.value;
+      if (appEl) appState.composer.app = appEl.value;
+      if (siteEl) appState.composer.site = siteEl.value;
+      if (notesEl) appState.composer.notes = notesEl.value;
+
+      renderComposerOutput();
+      persistState();
+    }
+
+    function inferProtocolFromComposer() {
+      const c = appState.composer;
+      const suggested = [];
+      const scales = new Set([`S3`]);
+
+      if (c.eco.includes(`diversity`) || c.ana.includes(`richness`)) {
+        suggested.push(`Quadrat sampling`, `Belt transects`);
+        scales.add(`S3`);
+      }
+      if (c.bio.includes(`trees`) || c.bio.includes(`shrubs`)) {
+        suggested.push(`Point-centred quarter method`, `DBH measurement`, `Canopy cover assessment`);
+        scales.add(`S2`);
+      }
+      if (c.ana.includes(`Functional`) || c.ana.includes(`Ecophysiological`)) {
+        suggested.push(`Plant tissue sampling`, `Common-garden experiments`);
+        scales.add(`S1`);
+      }
+      if (c.eco.includes(`regeneration`) || c.ana.includes(`seed-bank`)) {
+        suggested.push(`Seed-bank sampling`, `Germination experiments`, `Permanent plots`);
+        scales.add(`S2`);
+      }
+      if (c.eco.includes(`pollination`) || c.eco.includes(`bird`) || c.ana.includes(`networks`) || c.ana.includes(`Phenological`)) {
+        suggested.push(`Phenological monitoring`, `Pollinator observations`);
+        scales.add(`S1`);
+      }
+      if (c.env.includes(`Soil`) || c.ana.includes(`Rhizosphere`) || c.eco.includes(`nutrient`)) {
+        suggested.push(`Soil sampling`, `Root sampling`);
+        scales.add(`S4`);
+      }
+      if (c.env.includes(`grazing`) || c.eco.includes(`facilitation`)) {
+        suggested.push(`Field manipulation experiments`);
+      }
+      if (c.env.includes(`fragmentation`) || c.env.includes(`Land-use`) || c.env.includes(`Urbanisation`)) {
+        scales.add(`S5`);
+      }
+
+      const uniqueMethods = Array.from(new Set(suggested)).slice(0, 5);
+      if (uniqueMethods.length === 0) uniqueMethods.push(`Quadrat sampling`, `Permanent plots`, `Soil sampling`);
+      return {
+        methods: uniqueMethods,
+        scales: Array.from(scales).sort()
+      };
+    }
+
+    function renderComposerOutput() {
+      const c = appState.composer;
+      const siteSuffix = c.site.trim() ? ` in ${c.site.trim()}` : ``;
+      const titleText = `${capitalizeFirst(c.eco)} of ${c.bio} Across ${c.env}${siteSuffix}`;
+      const questionText = `How does ${c.env} influence ${c.eco} of ${c.bio}${siteSuffix}, as measured by ${c.ana}, to inform ${c.app}?`;
+
+      const titleEl = document.getElementById(`out-title`);
+      const qEl = document.getElementById(`out-question`);
+      const scaleTag = document.getElementById(`composer-scale-tag`);
+      const methodsEl = document.getElementById(`out-methods-tags`);
+
+      const inferred = inferProtocolFromComposer();
+      if (titleEl) titleEl.textContent = titleText;
+      if (qEl) qEl.textContent = questionText;
+      if (scaleTag) scaleTag.textContent = `Scales ${inferred.scales.join(` · `)}`;
+      if (methodsEl) {
+        methodsEl.innerHTML = inferred.methods.map(function(m) {
+          return `<span class="tag tag-ochre">${escapeHtml(m)}</span>`;
+        }).join(``);
+      }
+
+      renderPinnedDrawer();
+      renderSavedBlueprints();
+    }
+
+    function renderPinnedDrawer() {
+      const countEl = document.getElementById(`pinned-count-label`);
+      const listEl = document.getElementById(`pinned-items-list`);
+      if (countEl) countEl.textContent = String(appState.pins.length);
+      if (!listEl) return;
+
+      if (appState.pins.length === 0) {
+        listEl.innerHTML = `<span style="font-size: 0.875rem; color: var(--on-surface-variant);">No dimensions or methods pinned yet. Use “+ Pin” in any table or methodology card above to attach them here.</span>`;
+        return;
+      }
+
+      listEl.innerHTML = appState.pins.map(function(p) {
+        return `
+          <span class="tag tag-leaf" style="gap: 6px;">
+            <span>${escapeHtml(p.type)}: ${escapeHtml(p.label)}</span>
+            <button type="button" onclick="togglePin('${p.id}', '', '')" aria-label="Remove pin ${escapeHtml(p.label)}" style="border:0; background:transparent; color:inherit; cursor:pointer; font-weight:700; padding:0 2px;">×</button>
+          </span>
+        `;
+      }).join(``);
+    }
+
+    function showComposerStatus(msg, isErr) {
+      const el = document.getElementById(`composer-status`);
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `status-msg ${isErr ? `is-error` : `is-success`}`;
+      el.style.display = `inline-block`;
+      setTimeout(function() {
+        el.style.display = `none`;
+      }, 3200);
+    }
+
+    function saveBlueprint() {
+      const titleEl = document.getElementById(`out-title`);
+      const qEl = document.getElementById(`out-question`);
+      const inferred = inferProtocolFromComposer();
+      const entry = {
+        id: `bp_${Date.now()}`,
+        title: titleEl ? titleEl.textContent : `Botanical Study Blueprint`,
+        question: qEl ? qEl.textContent : ``,
+        scales: inferred.scales,
+        methods: inferred.methods,
+        pins: appState.pins.slice(),
+        notes: appState.composer.notes || ``,
+        created: new Date().toLocaleDateString(`en-US`, { month: `short`, day: `numeric`, year: `numeric` })
+      };
+      appState.savedBlueprints.unshift(entry);
+      renderSavedBlueprints();
+      persistState();
+      showComposerStatus(`Blueprint saved to study notebook.`, false);
+    }
+
+    function deleteBlueprint(id) {
+      appState.savedBlueprints = appState.savedBlueprints.filter(function(b) { return b.id !== id; });
+      renderSavedBlueprints();
+      persistState();
+    }
+
+    function renderSavedBlueprints() {
+      const listEl = document.getElementById(`saved-blueprints-list`);
+      if (!listEl) return;
+
+      if (appState.savedBlueprints.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <strong>No saved blueprints yet</strong>
+            <p>Configure the 5 components on the left and click “Save Blueprint” to store candidate thesis or field-study proposals here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = appState.savedBlueprints.map(function(bp) {
+        return `
+          <div class="saved-card">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span class="mono-label">${escapeHtml(bp.created)} · Scales ${bp.scales.join(` `)}</span>
+              <strong style="font-family: var(--font-headline); font-size: 1rem;">${escapeHtml(bp.title)}</strong>
+              <p style="font-size: 0.875rem;">${escapeHtml(bp.question)}</p>
+              <span style="font-size: 0.8125rem; color: var(--tertiary);">Methods: ${escapeHtml(bp.methods.join(`, `))}${bp.pins && bp.pins.length ? ` · +${bp.pins.length} pinned items` : ``}</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="deleteBlueprint('${bp.id}')">Remove</button>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function loadSamplePreset() {
+      appState.composer = {
+        bio: `Native shrubs`,
+        eco: `competition and shrub facilitation`,
+        env: `livestock grazing intensity`,
+        ana: `leaf and wood functional trait syndromes (SLA, LDMC, wood density)`,
+        app: `ecological restoration of degraded rangelands and mined lands`,
+        site: `Semi-arid dryland scrubland`,
+        notes: `Compare nurse-shrub microhabitats inside vs. outside grazing exclosures.`
+      };
+      syncComposerInputsFromState();
+      renderComposerOutput();
+      persistState();
+      showComposerStatus(`Loaded arid grazing & shrub facilitation preset.`, false);
+    }
+
+    function resetComposer(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to confirm reset`;
+        setTimeout(function() {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reset Composer`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reset Composer`;
+      appState.composer = {
+        bio: `Native trees`,
+        eco: `species diversity and community assembly`,
+        env: `aridity and soil moisture gradients`,
+        ana: `taxonomic richness, abundance, and basal area`,
+        app: `biodiversity conservation and rare species protection`,
+        site: ``,
+        notes: ``
+      };
+      syncComposerInputsFromState();
+      renderComposerOutput();
+      persistState();
+      showComposerStatus(`Composer reset to baseline defaults.`, false);
+    }
+
+    function exportProspectus() {
+      const titleEl = document.getElementById(`out-title`);
+      const qEl = document.getElementById(`out-question`);
+      const inferred = inferProtocolFromComposer();
+      const c = appState.composer;
+
+      const lines = [
+        `BOTANICAL RESEARCH TOPIC PROSPECTUS`,
+        `==================================================`,
+        `Working Title: ${titleEl ? titleEl.textContent : ``}`,
+        `Core Question: ${qEl ? qEl.textContent : ``}`,
+        ``,
+        `5-COMPONENT FRAMEWORK`,
+        `1. Biological Component:    ${c.bio}`,
+        `2. Ecological Component:    ${c.eco}`,
+        `3. Environmental Component: ${c.env}`,
+        `4. Analytical Component:    ${c.ana}`,
+        `5. Applied Component:       ${c.app}`,
+        `Study System / Region:      ${c.site || `Not specified`}`,
+        ``,
+        `SPATIAL SCALES & RECOMMENDED PROTOCOLS`,
+        `Spatial Scales: ${inferred.scales.join(`, `)}`,
+        `Field Methods:  ${inferred.methods.join(`, `)}`,
+        ``,
+        `PINNED COMPENDIUM DIMENSIONS & METHODS (${appState.pins.length})`,
+        appState.pins.length ? appState.pins.map(function(p) { return `- [${p.type}] ${p.label}`; }).join(`\n`) : `- None pinned`,
+        ``,
+        `FIELD HYPOTHESES & NOTES`,
+        c.notes || `None recorded.`,
+        ``,
+        `Source Framework: "For Dr. Sanjay.docx" Field Botany Research Compendium`
+      ];
+
+      const content = lines.join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `botanical-research-prospectus.txt`
+        });
+        showComposerStatus(`Exported botanical-research-prospectus.txt`, false);
+      } else {
+        const blob = new Blob([content], { type: `text/plain;charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = `botanical-research-prospectus.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showComposerStatus(`Exported botanical-research-prospectus.txt`, false);
+      }
+    }
+
+    // =========================================================================
+    // 8. UTILITIES & INITIALIZATION
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`)
+        .replace(/'/g, `&#39;`);
+    }
+
+    function escapeJsAttr(str) {
+      return String(str)
+        .replace(/\\/g, `\\\\`)
+        .replace(/'/g, `\\'`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    function capitalizeFirst(str) {
+      if (!str) return ``;
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function renderAll() {
+      renderScaleStrip();
+      renderKPIs();
+      renderExplorer();
+      renderAvianSection();
+      renderMethodologies();
+      syncComposerInputsFromState();
+      renderComposerOutput();
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            restoreState(saved);
+          }
+        }
+      } catch (err) {
+        // Proceed with defaults if shim unavailable
+      }
+
+      renderAll();
+      renderDomainChart();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
